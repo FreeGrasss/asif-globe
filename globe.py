@@ -6,7 +6,7 @@
   globe.py past      the same maps of NOAA GFS for the days behind us, in the folder past, one degree only. A map that is made is never made again: the workflow keeps the folder in its cache, and every
                      run adds what is new and up to NEW older maps, until there are DAYS days. Highs and lows come from past/centres.json
   globe.py ecmwf | gdps | ukmo   the same maps from ECMWF (open data, the copy at Google), Canada's GDPS and the UK Met Office, in a folder of that name
-  globe.py sea       waves from NOAA's GFS-Wave every 3 hours (sea/<time>w.webp, half a degree), currents and water temperature from NOAA's RTOFS, a map a day (sea/<time>c.webp, a quarter of a degree)
+  globe.py sea       currents and water temperature from NOAA's RTOFS, a map a day (sea/<time>c.webp, a quarter of a degree)
   globe.py air       NASA GEOS-CF, once a day, five days ahead: methane, CO2, carbon monoxide, ozone, NO2, SO2, smoke and dust, a picture each
 Row 0 is the most northern row, column 0 begins at Greenwich. The folder h beside the weather maps holds the same in half a degree, for who zooms in. What a byte means is in weather.json and air.json ("r": range, "p": power). Highs and lows are followed from map to map here."""
 import datetime as dt, json, sys, time, urllib.request
@@ -44,7 +44,7 @@ MORE = {("RH", "2 m above ground"): "rh", ("DPT", "2 m above ground"): "dew", ("
         ("GUST", "surface"): "gust", ("CAPE", "surface"): "cape", ("CWAT", "entire atmosphere (considered as a single layer)"): "cw"}      # only for the forecast, not for the past (room)
 SETS = [("a", "rh", "dew", "feel"), ("b", "cloud", "down", "skin"), ("c", "gust", "cape", "cw")]; MEAN = ("DLWRF",)      # DLWRF is only there as a mean of the last hours
 SKY = [("d", "t7", "u3", "v3", "t", "w8"), ("k", "t8", "u8", "v8", "t", "w8"), ("m", "h5", "u5", "v5", "h5", "w5"), ("n", None, "u7", "v7", "t1", "w7"), ("q", "t1", "u1", "v1", "t1", "w1")]      # the letter of the file, its fields, and their ranges in R
-R = {"ivt": (-1900, 1900, 1), "t": (-70, 50, 1), "u": (-50, 50, 1), "j": (-120, 120, 1), "w8": (-80, 80, 1), "w5": (-110, 110, 1), "w7": (-120, 120, 1), "w1": (-180, 180, 1), "h5": (450, 610, 1), "t1": (-100, 20, 1), "rh": (0, 100, 1), "dew": (-70, 40, 1), "feel": (-90, 60, 1), "cloud": (0, 100, 1), "down": (50, 500, 1), "skin": (-80, 70, 1), "gust": (0, 60, 1), "cape": (0, 5000, 2), "cw": (0, 3, 2), "acc": (0, 60, 2), "w": (0, 75, 1), "r": (0, 20, 2), "s": (0, 3, 2), "p": (850, 1106, 1), "wave": (0, 16, 2), "dir": (-20, 20, 1), "cur": (-3, 3, 2), "sst": (-2, 34, 1)}
+R = {"ivt": (-1900, 1900, 1), "t": (-70, 50, 1), "u": (-50, 50, 1), "j": (-120, 120, 1), "w8": (-80, 80, 1), "w5": (-110, 110, 1), "w7": (-120, 120, 1), "w1": (-180, 180, 1), "h5": (450, 610, 1), "t1": (-100, 20, 1), "rh": (0, 100, 1), "dew": (-70, 40, 1), "feel": (-90, 60, 1), "cloud": (0, 100, 1), "down": (50, 500, 1), "skin": (-80, 70, 1), "gust": (0, 60, 1), "cape": (0, 5000, 2), "cw": (0, 3, 2), "acc": (0, 60, 2), "w": (0, 75, 1), "r": (0, 20, 2), "s": (0, 3, 2), "p": (850, 1106, 1), "cur": (-3, 3, 2), "sst": (-2, 34, 1)}
 ORDER = [("temp", "t"), ("wind", "u"), ("jet", "ju"), ("rain", "r"), ("acc", "acc"), ("water", "w"), ("river", "qu"), ("press", "p"), ("snow", "s"), ("t850", "t8"), ("z500", "h5"), ("w70", "u7"), ("w10", "u1"), ("t10", "t1"), ("t700", "t7"), ("humid", "rh"), ("dew", "dew"), ("feel", "feel"), ("cloud", "cloud"), ("down", "down"), ("skin", "skin"), ("gust", "gust"), ("cape", "cape"), ("cloudwater", "cw")]
 CUT = {}
 def share(lo, step, n, a, b, m, turn=False):
@@ -245,15 +245,7 @@ def spread(a, n=6):                                                     # give t
         q = np.pad(a, 1, constant_values=np.nan); q[1:-1, 0], q[1:-1, -1] = a[:, -1], a[:, 0]; near = np.stack([q[:-2, 1:-1], q[2:, 1:-1], q[1:-1, :-2], q[1:-1, 2:]]); ok = np.isfinite(near); k = ok.sum(0); hole = ~np.isfinite(a) & (k > 0); a[hole] = (np.where(ok, near, 0).sum(0) / np.maximum(k, 1))[hole]
     return a
 def sea():
-    (OUT / "sea").mkdir(exist_ok=True); url = lambda r, s: GFS_URL(r=r, w=f"wave/gridded/gfswave.t{r:%H}z.global.0p25.f{s:03d}.grib2"); run = newest(lambda r: url(r, AHEAD + 12) + ".idx")
-    def wave(h):
-        t = zero + dt.timedelta(hours=h); n = f"{t:%Y%m%d%H}"
-        try: g = pieces(url(*step_of(t, run)), {("HTSGW", "surface"): "h", ("PERPW", "surface"): "T", ("DIRPW", "surface"): "d"})
-        except Exception as e: print("left out", t, repr(e)[:160]); return None
-        d = np.radians(g["d"][0]); c = 9.81 * g["T"][0] / (4 * np.pi); U, V = [cells((q, *g["d"][1:]), 2) for q in (-c * np.sin(d), -c * np.cos(d))]     # waves in deep water travel as a group at half the speed of a single one; DIRPW is where they come from
-        H = cells(g["h"], 2); save(f"sea/{n}w.webp", byte(np.nan_to_num(spread(H, 3)), *R["wave"]), *(np.where(np.isfinite(q), signed(q, 20, 1), 128).astype(np.uint8) for q in (U, V))); return f"{t:%Y-%m-%dT%H}:00Z", n, round(float(np.nanmax(H)), 1), round(float(np.nanmax(np.hypot(U, V))), 1)
-    with ThreadPoolExecutor(6) as pool: waves = [r for r in pool.map(wave, range(-BACK, AHEAD + 1, STEP)) if r]
-    print("waves", len(waves), "highest", max(r[2] for r in waves), "fastest", max(r[3] for r in waves), round(sum(f.stat().st_size for f in OUT.glob("sea/*w.webp")) / 1e6, 1), "MB", flush=True)
+    (OUT / "sea").mkdir(exist_ok=True)
     # currents and water temperature: NOAA's ocean model RTOFS, one run a day, a twelfth of a degree, brought back to a quarter. (ECMWF has currents too, but none under the ice.)
     import netCDF4 as nc; from scipy.spatial import cKDTree
     rt = lambda r, s: f"https://nomads.ncep.noaa.gov/pub/data/nccf/com/rtofs/prod/rtofs.{r:%Y%m%d}/rtofs_glo_2ds_f{s:03d}_prog.nc"; day = now.replace(hour=0); cr = None
@@ -277,8 +269,9 @@ def sea():
         U, V, S = bring("u_velocity"), bring("v_velocity"), bring("sst"); d.close(); ok = np.isfinite(U) & np.isfinite(V)
         n = f"{t:%Y%m%d%H}"; save(f"sea/{n}c.webp", *(np.where(ok, signed(q, 3, 2), 0).astype(np.uint8) for q in (np.nan_to_num(U), np.nan_to_num(V))), byte(np.nan_to_num(spread(S, 6), nan=-2), *R["sst"])); days.append([f"{t:%Y-%m-%dT%H}:00Z", n]); print("currents", n, "run", f"{r:%d}", s, "fastest", round(float(np.nanmax(np.hypot(U, V))), 2), "sea", round(float(ok.mean()), 3), "water", round(float(np.nanmin(S)), 1), round(float(np.nanmax(S)), 1), flush=True)
         if land is None: land = ok; save("sea/land.webp", (~ok * 255).astype(np.uint8))
-    print("currents", round(sum(f.stat().st_size for f in OUT.glob("sea/*c.webp")) / 1e6, 1), "MB"); cr = cr or run
-    (OUT / "sea" / "sea.json").write_text(json.dumps({"run": f"{run:%Y-%m-%dT%H}:00Z", "crun": f"{cr:%Y-%m-%dT%H}:00Z", "r": {k: R[k] for k in ("wave", "dir", "cur", "sst")}, "waves": [r[:2] for r in waves], "currents": days}, separators=(",", ":")))
+    print("currents", round(sum(f.stat().st_size for f in OUT.glob("sea/*c.webp")) / 1e6, 1), "MB"); run = cr
+    if not days: raise SystemExit("no currents this time: the old ones stay (carry.py)")
+    (OUT / "sea" / "sea.json").write_text(json.dumps({"run": f"{run:%Y-%m-%dT%H}:00Z", "crun": f"{cr:%Y-%m-%dT%H}:00Z", "r": {k: R[k] for k in ("cur", "sst")}, "waves": [], "currents": days}, separators=(",", ":")))
 
 # ---------------------------------------------------------------- gases, smoke and dust
 NASA = "https://opendap.nccs.nasa.gov/dods/gmao/geos-cf/v2/fcst/"; GHG, COL = "ghg_inst_3hr_glo_L1440x721_v72", "xgc_tavg_1hr_glo_L1440x721_slv"
