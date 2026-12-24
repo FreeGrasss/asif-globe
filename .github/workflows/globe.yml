@@ -20,13 +20,19 @@ jobs:
     continue-on-error: true
     strategy:
       fail-fast: false
-      matrix: { part: [weather, air, sea, ecmwf, gdps, ukmo] }
+      matrix: { part: [weather, past, air, sea, ecmwf, gdps, ukmo] }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
       - run: pip install -q numpy pillow eccodes netCDF4 scipy
+      - if: matrix.part == 'past'      # the days behind us are made once and kept here; every run adds to them
+        uses: actions/cache/restore@v4
+        with: { path: site/past, key: "past-${{ github.run_id }}", restore-keys: "past-" }
       - run: python globe.py ${{ matrix.part }}
+      - if: matrix.part == 'past'
+        uses: actions/cache/save@v4
+        with: { path: site/past, key: "past-${{ github.run_id }}-${{ github.run_attempt }}" }
       - uses: actions/upload-artifact@v4
         with: { name: "globe-${{ matrix.part }}", path: site, retention-days: 1, if-no-files-found: ignore }
   publish:

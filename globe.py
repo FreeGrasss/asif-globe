@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 """The numbers for the globe (globe.html in asif-charts-demo), the whole world on a grid of one degree, as pictures without loss.
   globe.py weather   NOAA GFS, every 3 hours, two days back and five ahead: <time>.webp (red temperature, green and blue the wind),
+                     <time>k, m, n and q.webp: high in the sky, 850 hPa (temperature and wind), 500 hPa (height and wind), 70 hPa (wind) and 10 hPa (temperature and wind); 850 and 500 from ECMWF too,
                      <time>j.webp (the wind at 250 hPa, and moisture), <time>v.webp (the vapour that the wind carries: atmospheric rivers; NOAA only), <time>p.webp (pressure in two bytes), <time>r.webp (rain and snow falling, snow on the ground)
+  globe.py past      the same maps of NOAA GFS for the days behind us, in the folder past, one degree only. A map that is made is never made again: the workflow keeps the folder in its cache, and every
+                     run adds what is new and up to NEW older maps, until there are DAYS days. Highs and lows come from past/centres.json
   globe.py ecmwf | gdps | ukmo   the same maps from ECMWF (open data, the copy at Google), Canada's GDPS and the UK Met Office, in a folder of that name
   globe.py sea       waves from NOAA's GFS-Wave every 3 hours (sea/<time>w.webp, half a degree), currents and water temperature from NOAA's RTOFS, a map a day (sea/<time>c.webp, a quarter of a degree)
   globe.py air       NASA GEOS-CF, once a day, five days ahead: methane, CO2, carbon monoxide, ozone, NO2, SO2, smoke and dust, a picture each
@@ -34,9 +37,11 @@ save = lambda name, *c: Image.fromarray(np.dstack(c) if len(c) > 1 else c[0]).sa
 
 # ---------------------------------------------------------------- weather
 GFS = {("TMP", "2 m above ground"): "t", ("UGRD", "10 m above ground"): "u", ("VGRD", "10 m above ground"): "v", ("ICEC", "surface"): "ice", ("UGRD", "250 mb"): "ju", ("VGRD", "250 mb"): "jv",
-       ("PWAT", "entire atmosphere (considered as a single layer)"): "w", ("PRMSL", "mean sea level"): "p", ("PRATE", "surface"): "r", ("SNOD", "surface"): "s", ("HGT", "surface"): "z"}
-R = {"ivt": (-1900, 1900, 1), "t": (-70, 50, 1), "u": (-50, 50, 1), "j": (-120, 120, 1), "w": (0, 75, 1), "r": (0, 20, 2), "s": (0, 3, 2), "p": (850, 1106, 1), "wave": (0, 16, 2), "dir": (-20, 20, 1), "cur": (-3, 3, 2), "sst": (-2, 34, 1)}
-ORDER = [("temp", "t"), ("wind", "u"), ("jet", "ju"), ("rain", "r"), ("water", "w"), ("river", "qu"), ("press", "p"), ("snow", "s")]
+       ("PWAT", "entire atmosphere (considered as a single layer)"): "w", ("PRMSL", "mean sea level"): "p", ("PRATE", "surface"): "r", ("SNOD", "surface"): "s", ("HGT", "surface"): "z",
+       ("TMP", "850 mb"): "t8", ("UGRD", "850 mb"): "u8", ("VGRD", "850 mb"): "v8", ("HGT", "500 mb"): "h5", ("UGRD", "500 mb"): "u5", ("VGRD", "500 mb"): "v5", ("UGRD", "70 mb"): "u7", ("VGRD", "70 mb"): "v7", ("TMP", "10 mb"): "t1", ("UGRD", "10 mb"): "u1", ("VGRD", "10 mb"): "v1"}
+SKY = [("k", "t8", "u8", "v8", "t", "w8"), ("m", "h5", "u5", "v5", "h5", "w5"), ("n", None, "u7", "v7", "t1", "w7"), ("q", "t1", "u1", "v1", "t1", "w1")]      # the letter of the file, its fields, and their ranges in R
+R = {"ivt": (-1900, 1900, 1), "t": (-70, 50, 1), "u": (-50, 50, 1), "j": (-120, 120, 1), "w8": (-80, 80, 1), "w5": (-110, 110, 1), "w7": (-120, 120, 1), "w1": (-180, 180, 1), "h5": (450, 610, 1), "t1": (-100, 20, 1), "w": (0, 75, 1), "r": (0, 20, 2), "s": (0, 3, 2), "p": (850, 1106, 1), "wave": (0, 16, 2), "dir": (-20, 20, 1), "cur": (-3, 3, 2), "sst": (-2, 34, 1)}
+ORDER = [("temp", "t"), ("wind", "u"), ("jet", "ju"), ("rain", "r"), ("water", "w"), ("river", "qu"), ("press", "p"), ("snow", "s"), ("t850", "t8"), ("z500", "h5"), ("w70", "u7"), ("w10", "u1"), ("t10", "t1")]
 CUT = {}
 def share(lo, step, n, a, b, m, turn=False):
     """how much of every cell of the source (centres lo + k * step) lies in each of m equal cells from a to b"""
@@ -58,14 +63,16 @@ def grib(data):
     f = v, K("latitudeOfFirstGridPointInDegrees"), s * K("jDirectionIncrementInDegrees"), K("longitudeOfFirstGridPointInDegrees"), K("iDirectionIncrementInDegrees"); e.codes_release(g); return f
 def two(p, fine):                                                       # pressure in two bytes; the fine maps in steps of 1/32 hPa, a lot smaller
     w = np.clip(np.round((p - 850) * 256), 0, 65535).astype(np.uint16); w = (w + 4) & 0xfff8 if fine else w; return (w >> 8).astype(np.uint8), (w & 255).astype(np.uint8)
-def write(folder, n, raw):
+def write(folder, n, raw, fine=True):
     """raw: name -> field, in the units of R. Writes the maps of one degree and of half a degree, gives back those of one degree"""
     out = {}
-    for per, sub in ((1, folder), (2, folder + "h/")):
+    for per, sub in ((1, folder), (2, folder + "h/"))[:1 + fine]:
         (OUT / sub).mkdir(parents=True, exist_ok=True); g = {k: np.nan_to_num(cells(f, per)) for k, f in raw.items()}; o = np.zeros((180 * per, 360 * per), np.uint8); out = out or g; b = lambda k, r: byte(g[k], *R[r]) if k in g else o
         save(sub + n + ".webp", b("t", "t"), b("u", "u"), b("v", "u"))
         if "ju" in g or "w" in g: save(sub + n + "j.webp", b("ju", "j"), b("jv", "j"), b("w", "w"))
         if "qu" in g: save(sub + n + "v.webp", b("qu", "ivt"), b("qv", "ivt"), o)
+        for f, a, u, v, ra, rw in SKY:
+            if u in g and (per == 1 or f in "km"): save(sub + n + f + ".webp", b(a, ra) if a else o, b(u, rw), b(v, rw))      # so high up the air is smooth: no finer maps of 70 and 10 hPa
         save(sub + n + "p.webp", *two(g["p"], per > 1), o)
         if "r" in g: save(sub + n + "r.webp", b("r", "r"), b("s", "s"), o)
     return out
@@ -147,11 +154,36 @@ def vapour(r, s):
             thick = np.clip(ps - up * 100, 0, (low - up) * 100); total = total + thick * (g["SPFH", low][0] * g[w, low][0] + g["SPFH", up][0] * g[w, up][0]) / 2
         out[k] = ((total + np.clip(ps - 1e5, 0, None) * g["SPFH", 1000][0] * g[w, 1000][0]) / 9.80665, *g["ps"][1:])
     return out
+def noaa(t, run):
+    r, s = step_of(t, run); g = pieces(gfs(r, s), GFS); g.pop("z"); g["t"], g["p"], g["r"] = scale(g["t"], 1, -273.15), scale(g["p"], .01), scale(g["r"], 3600)
+    g["t8"], g["t1"], g["h5"] = scale(g["t8"], 1, -273.15), scale(g["t1"], 1, -273.15), scale(g["h5"], .1); g.update(vapour(r, s)); return g
+DAYS, NEW = 92, 240
+def past():
+    run = newest(lambda r: gfs(r, 12) + ".idx"); box = OUT / "past"; box.mkdir(exist_ok=True); book = box / "centres.json"; have = json.loads(book.read_text()) if book.exists() else {}; land = high(); t0 = time.time()
+    last = run.replace(hour=run.hour // 3 * 3); want = [last - dt.timedelta(hours=3 * k) for k in range(DAYS * 8)]; keep = {f"{t:%Y%m%d%H}" for t in want}; letters = ["", "j", "v", "p", "r"] + [q[0] for q in SKY]
+    for f in box.glob("2*.webp"):
+        if f.name[:10] not in keep: f.unlink()
+    have = {n: c for n, c in have.items() if n in keep and all((box / f"{n}{q}.webp").exists() for q in letters)}
+    def one(t):
+        n = f"{t:%Y%m%d%H}"
+        if time.time() - t0 > 1300: return None
+        try: raw = noaa(t, run); raw.pop("ice"); g = write("past/", n, raw, False); return n, centres(g["p"].astype(float).copy(), land)
+        except Exception as e: print("left out", t, repr(e)[:160], flush=True); return None
+    todo = [t for t in want if f"{t:%Y%m%d%H}" not in have][:NEW]
+    with ThreadPoolExecutor(6) as pool: made = [q for q in pool.map(one, todo) if q]
+    have.update(made); book.write_text(json.dumps(have, separators=(",", ":"))); names = []
+    for t in want:                                                      # without a hole of more than half a day: what lies behind such a hole waits until it is filled
+        n = f"{t:%Y%m%d%H}"
+        if n in have: names.append((t, n))
+        elif names and (names[-1][0] - t).total_seconds() > 12 * 3600: break
+    names.reverse()
+    if len(names) < 16: raise SystemExit("too few maps of the past")
+    (box / "weather.json").write_text(json.dumps({"now": f"{zero:%Y-%m-%dT%H}:00Z", "run": f"{run:%Y-%m-%dT%H}:00Z", "src": "NOAA GFS", "r": R, "layers": [k for k, _ in ORDER], "frames": [[f"{t:%Y-%m-%dT%H}:00Z", n] for t, n in names], "hl": follow([have[n] for _, n in names])}, separators=(",", ":")))
+    print("new", len(made), "of", len(todo), "| from", names[0][1], "to", names[-1][1], len(names), "maps |", round(sum(f.stat().st_size for f in box.iterdir()) / 1e6), "MB,", round(time.time() - t0), "s")
 def weather():
     run = newest(lambda r: gfs(r, AHEAD + 12) + ".idx")
     def read(t):
-        r, s = step_of(t, run); g = pieces(gfs(r, s), GFS); g.pop("z"); ice = g.pop("ice"); g["t"], g["p"], g["r"] = scale(g["t"], 1, -273.15), scale(g["p"], .01), scale(g["r"], 3600)
-        g.update(vapour(r, s))
+        g = noaa(t, run); ice = g.pop("ice")
         if t == zero: save("ice.webp", byte(np.nan_to_num(cells(ice, 1)), 0, 1))
         return g
     make("", run, read, "NOAA GFS")
@@ -167,7 +199,7 @@ def ec(r, s, want):                                                     # want: 
 def ecmwf():
     run = newest(lambda r: EC(r, AHEAD + 12) + ".index")
     def read(t):
-        g = ec(*step_of(t, run), {("2t", ""): "t", ("10u", ""): "u", ("10v", ""): "v", ("u", "250"): "ju", ("v", "250"): "jv", ("tcwv", ""): "w", ("msl", ""): "p", ("tprate", ""): "r", ("sd", ""): "s", ("rsn", ""): "d"})
+        g = ec(*step_of(t, run), {("2t", ""): "t", ("10u", ""): "u", ("10v", ""): "v", ("u", "250"): "ju", ("v", "250"): "jv", ("tcwv", ""): "w", ("msl", ""): "p", ("tprate", ""): "r", ("sd", ""): "s", ("rsn", ""): "d", ("t", "850"): "t8", ("u", "850"): "u8", ("v", "850"): "v8", ("gh", "500"): "h5", ("u", "500"): "u5", ("v", "500"): "v5"}); g["t8"], g["h5"] = scale(g["t8"], 1, -273.15), scale(g["h5"], .1)
         g["t"], g["p"], g["r"] = scale(g["t"], 1, -273.15), scale(g["p"], .01), scale(g["r"], 3600); d = g.pop("d")[0]; g["s"] = (g["s"][0] * 1000 / np.clip(np.nan_to_num(d, nan=300), 50, 900), *g["s"][1:]); return g      # snow as deep as it lies, not as water
     make("ecmwf/", run, read, "ECMWF")
 def gdps():
@@ -282,4 +314,4 @@ def air():
     except Exception as e:
         print("NASA did not answer:", repr(e)[:200])
         if old and (now - dt.datetime.fromisoformat(old["run"][:16])).days < 4: keep(old)
-if __name__ == "__main__": {"weather": weather, "air": air, "sea": sea, "ecmwf": ecmwf, "gdps": gdps, "ukmo": ukmo}[sys.argv[1]]()
+if __name__ == "__main__": {"weather": weather, "past": past, "air": air, "sea": sea, "ecmwf": ecmwf, "gdps": gdps, "ukmo": ukmo}[sys.argv[1]]()
