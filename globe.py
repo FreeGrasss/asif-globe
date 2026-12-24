@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The numbers for the globe (globe.html in asif-charts-demo), the whole world on a grid of one degree, as pictures without loss.
   globe.py weather   NOAA GFS, every 3 hours, two days back and five ahead: <time>.webp (red temperature, green and blue the wind),
-                     <time>j.webp (the wind at 250 hPa, and moisture), <time>p.webp (pressure in two bytes), <time>r.webp (rain and snow falling, snow on the ground)
+                     <time>j.webp (the wind at 250 hPa, and moisture), <time>v.webp (the vapour that the wind carries: atmospheric rivers; NOAA only), <time>p.webp (pressure in two bytes), <time>r.webp (rain and snow falling, snow on the ground)
   globe.py ecmwf | gdps | ukmo   the same maps from ECMWF (open data, the copy at Google), Canada's GDPS and the UK Met Office, in a folder of that name
   globe.py sea       waves from NOAA's GFS-Wave every 3 hours (sea/<time>w.webp, half a degree), currents and water temperature from NOAA's RTOFS, a map a day (sea/<time>c.webp, a quarter of a degree)
   globe.py air       NASA GEOS-CF, once a day, five days ahead: methane, CO2, carbon monoxide, ozone, NO2, SO2, smoke and dust, a picture each
@@ -35,8 +35,8 @@ save = lambda name, *c: Image.fromarray(np.dstack(c) if len(c) > 1 else c[0]).sa
 # ---------------------------------------------------------------- weather
 GFS = {("TMP", "2 m above ground"): "t", ("UGRD", "10 m above ground"): "u", ("VGRD", "10 m above ground"): "v", ("ICEC", "surface"): "ice", ("UGRD", "250 mb"): "ju", ("VGRD", "250 mb"): "jv",
        ("PWAT", "entire atmosphere (considered as a single layer)"): "w", ("PRMSL", "mean sea level"): "p", ("PRATE", "surface"): "r", ("SNOD", "surface"): "s", ("HGT", "surface"): "z"}
-R = {"t": (-70, 50, 1), "u": (-50, 50, 1), "j": (-120, 120, 1), "w": (0, 75, 1), "r": (0, 20, 2), "s": (0, 3, 2), "p": (850, 1106, 1), "wave": (0, 16, 2), "dir": (-20, 20, 1), "cur": (-3, 3, 2), "sst": (-2, 34, 1)}
-ORDER = [("temp", "t"), ("wind", "u"), ("jet", "ju"), ("rain", "r"), ("water", "w"), ("press", "p"), ("snow", "s")]
+R = {"ivt": (-1900, 1900, 1), "t": (-70, 50, 1), "u": (-50, 50, 1), "j": (-120, 120, 1), "w": (0, 75, 1), "r": (0, 20, 2), "s": (0, 3, 2), "p": (850, 1106, 1), "wave": (0, 16, 2), "dir": (-20, 20, 1), "cur": (-3, 3, 2), "sst": (-2, 34, 1)}
+ORDER = [("temp", "t"), ("wind", "u"), ("jet", "ju"), ("rain", "r"), ("water", "w"), ("river", "qu"), ("press", "p"), ("snow", "s")]
 CUT = {}
 def share(lo, step, n, a, b, m, turn=False):
     """how much of every cell of the source (centres lo + k * step) lies in each of m equal cells from a to b"""
@@ -65,6 +65,7 @@ def write(folder, n, raw):
         (OUT / sub).mkdir(parents=True, exist_ok=True); g = {k: np.nan_to_num(cells(f, per)) for k, f in raw.items()}; o = np.zeros((180 * per, 360 * per), np.uint8); out = out or g; b = lambda k, r: byte(g[k], *R[r]) if k in g else o
         save(sub + n + ".webp", b("t", "t"), b("u", "u"), b("v", "u"))
         if "ju" in g or "w" in g: save(sub + n + "j.webp", b("ju", "j"), b("jv", "j"), b("w", "w"))
+        if "qu" in g: save(sub + n + "v.webp", b("qu", "ivt"), b("qv", "ivt"), o)
         save(sub + n + "p.webp", *two(g["p"], per > 1), o)
         if "r" in g: save(sub + n + "r.webp", b("r", "r"), b("s", "s"), o)
     return out
@@ -133,10 +134,24 @@ def make(folder, run, read, src, workers=6):
     for q in hl: q["at"] = [[at[c[0]], *c[1:]] for c in q["at"] if c[0] in at]
     (OUT / folder / "weather.json").write_text(json.dumps({"now": f"{zero:%Y-%m-%dT%H}:00Z", "run": f"{run:%Y-%m-%dT%H}:00Z", "src": src, "r": R, "fine": 1, "layers": [k for k, _ in ORDER if all(k in r[3] for r in good)], "frames": [r[:2] for r in good], "hl": [q for q in hl if len(q["at"]) > 1]}, separators=(",", ":")))
     print(src, run, len(good), "maps", len(hl), "centres; last map:", good[-1][4]); [print("  ", sub, round(sum(f.stat().st_size for f in (OUT / sub).glob("2*.webp")) / 1e6, 1), "MB") for sub in (folder or ".", folder + "h")]
+LEVELS = (1000, 950, 900, 850, 800, 750, 700, 650, 600, 550, 500, 400, 300)
+def vapour(r, s):
+    """The water vapour that the wind carries, east and north, in kg per metre per second: humidity times wind, added up over the pressure levels from the ground
+    to 300 hPa and divided by gravity (IVT, the measure for atmospheric rivers; scale of Ralph and others 2019, doi 10.1175/BAMS-D-18-0023.1). From the maps of half a degree."""
+    g = pieces(GFS_URL(r=r, w=f"atmos/gfs.t{r:%H}z.pgrb2.0p50.f{s:03d}"), {("PRES", "surface"): "ps", **{(q, f"{l} mb"): (q, l) for q in ("SPFH", "UGRD", "VGRD") for l in LEVELS}})
+    if len(g) != 1 + 3 * len(LEVELS): raise RuntimeError(f"vapour: {len(g)} fields")
+    ps = g["ps"][0]; out = {}
+    for k, w in (("qu", "UGRD"), ("qv", "VGRD")):
+        total = 0
+        for low, up in zip(LEVELS, LEVELS[1:]):                          # a level under the ground does not count
+            thick = np.clip(ps - up * 100, 0, (low - up) * 100); total = total + thick * (g["SPFH", low][0] * g[w, low][0] + g["SPFH", up][0] * g[w, up][0]) / 2
+        out[k] = ((total + np.clip(ps - 1e5, 0, None) * g["SPFH", 1000][0] * g[w, 1000][0]) / 9.80665, *g["ps"][1:])
+    return out
 def weather():
     run = newest(lambda r: gfs(r, AHEAD + 12) + ".idx")
     def read(t):
         r, s = step_of(t, run); g = pieces(gfs(r, s), GFS); g.pop("z"); ice = g.pop("ice"); g["t"], g["p"], g["r"] = scale(g["t"], 1, -273.15), scale(g["p"], .01), scale(g["r"], 3600)
+        g.update(vapour(r, s))
         if t == zero: save("ice.webp", byte(np.nan_to_num(cells(ice, 1)), 0, 1))
         return g
     make("", run, read, "NOAA GFS")

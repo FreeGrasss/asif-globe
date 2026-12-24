@@ -9,6 +9,7 @@ def names(part, old):
     if part == "air": return [g + n for _, n in old["frames"] for g in old["gas"]]
     if part == "sea": return ["sea/land"] + [f"sea/{n}w" for _, n in old["waves"]] + [f"sea/{n}c" for _, n in old["currents"]]
     d = "" if part == "weather" else part + "/"; L = old.get("layers"); sets = ["", "p"] + ["j"] * (not L or "jet" in L or "water" in L) + ["r"] * (not L or "rain" in L)
+    sets += ["v"] * ("river" in (L or []))
     return [d + h + n + k for h in (("", "h/") if old.get("fine") else ("",)) for _, n in old["frames"] for k in sets] + ["ice"] * (part == "weather")
 fresh = [p for p, f, _ in PARTS if (site / f).exists()]; print("made now:", fresh)
 if not fresh: sys.exit("nothing new: the site stays as it is")
