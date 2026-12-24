@@ -163,11 +163,11 @@ def past():
     last = run.replace(hour=run.hour // 3 * 3); want = [last - dt.timedelta(hours=3 * k) for k in range(DAYS * 8)]; keep = {f"{t:%Y%m%d%H}" for t in want}; letters = ["", "j", "v", "p", "r"] + [q[0] for q in SKY]
     for f in box.glob("2*.webp"):
         if f.name[:10] not in keep: f.unlink()
-    have = {n: c for n, c in have.items() if n in keep and all((box / f"{n}{q}.webp").exists() for q in letters)}
+    have = {n: c for n, c in have.items() if n in keep and all((box / f"{n}{q}.webp").exists() for q in letters + ["i"] * (n[8:] == "12"))}
     def one(t):
         n = f"{t:%Y%m%d%H}"
         if time.time() - t0 > 1300: return None
-        try: raw = noaa(t, run); raw.pop("ice"); g = write("past/", n, raw, False); return n, centres(g["p"].astype(float).copy(), land)
+        try: raw = noaa(t, run); ice = raw.pop("ice"); t.hour == 12 and save(f"past/{n}i.webp", byte(np.nan_to_num(cells(ice, 1)), 0, 1)); g = write("past/", n, raw, False); return n, centres(g["p"].astype(float).copy(), land)
         except Exception as e: print("left out", t, repr(e)[:160], flush=True); return None
     todo = [t for t in want if f"{t:%Y%m%d%H}" not in have][:NEW]
     with ThreadPoolExecutor(6) as pool: made = [q for q in pool.map(one, todo) if q]
@@ -178,7 +178,7 @@ def past():
         elif names and (names[-1][0] - t).total_seconds() > 12 * 3600: break
     names.reverse()
     if len(names) < 16: raise SystemExit("too few maps of the past")
-    (box / "weather.json").write_text(json.dumps({"now": f"{zero:%Y-%m-%dT%H}:00Z", "run": f"{run:%Y-%m-%dT%H}:00Z", "src": "NOAA GFS", "r": R, "layers": [k for k, _ in ORDER], "frames": [[f"{t:%Y-%m-%dT%H}:00Z", n] for t, n in names], "hl": follow([have[n] for _, n in names])}, separators=(",", ":")))
+    (box / "weather.json").write_text(json.dumps({"now": f"{zero:%Y-%m-%dT%H}:00Z", "run": f"{run:%Y-%m-%dT%H}:00Z", "src": "NOAA GFS", "r": R, "layers": [k for k, _ in ORDER], "ice": [n for _, n in names if n[8:] == "12"], "frames": [[f"{t:%Y-%m-%dT%H}:00Z", n] for t, n in names], "hl": follow([have[n] for _, n in names])}, separators=(",", ":")))
     print("new", len(made), "of", len(todo), "| from", names[0][1], "to", names[-1][1], len(names), "maps |", round(sum(f.stat().st_size for f in box.iterdir()) / 1e6), "MB,", round(time.time() - t0), "s")
 def weather():
     run = newest(lambda r: gfs(r, AHEAD + 12) + ".idx")

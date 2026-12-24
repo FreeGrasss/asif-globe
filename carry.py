@@ -11,7 +11,7 @@ def names(part, old):
     d = "" if part == "weather" else part + "/"; L = old.get("layers"); sets = ["", "p"] + ["j"] * (not L or "jet" in L or "water" in L) + ["r"] * (not L or "rain" in L)
     sets += ["v"] * ("river" in (L or []))
     sky = [f for k, f in (("t850", "k"), ("z500", "m"), ("w70", "n"), ("w10", "q")) if k in (L or [])]; sets += sky
-    return [d + h + n + k for h in (("", "h/") if old.get("fine") else ("",)) for _, n in old["frames"] for k in sets if not (h and k in ("n", "q"))] + ["ice"] * (part == "weather")
+    return [d + h + n + k for h in (("", "h/") if old.get("fine") else ("",)) for _, n in old["frames"] for k in sets if not (h and k in ("n", "q"))] + ["ice"] * (part == "weather") + [d + n + "i" for n in old.get("ice", [])]
 fresh = [p for p, f, _ in PARTS if (site / f).exists()]; print("made now:", fresh)
 if not fresh: sys.exit("nothing new: the site stays as it is")
 for part, file, hours in PARTS:
