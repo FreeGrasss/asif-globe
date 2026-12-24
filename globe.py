@@ -44,8 +44,8 @@ MORE = {("RH", "2 m above ground"): "rh", ("DPT", "2 m above ground"): "dew", ("
         ("GUST", "surface"): "gust", ("CAPE", "surface"): "cape", ("CWAT", "entire atmosphere (considered as a single layer)"): "cw"}      # only for the forecast, not for the past (room)
 SETS = [("a", "rh", "dew", "feel"), ("b", "cloud", "down", "skin"), ("c", "gust", "cape", "cw")]; MEAN = ("DLWRF",)      # DLWRF is only there as a mean of the last hours
 SKY = [("d", "t7", "u3", "v3", "t", "w8"), ("k", "t8", "u8", "v8", "t", "w8"), ("m", "h5", "u5", "v5", "h5", "w5"), ("n", None, "u7", "v7", "t1", "w7"), ("q", "t1", "u1", "v1", "t1", "w1")]      # the letter of the file, its fields, and their ranges in R
-R = {"ivt": (-1900, 1900, 1), "t": (-70, 50, 1), "u": (-50, 50, 1), "j": (-120, 120, 1), "w8": (-80, 80, 1), "w5": (-110, 110, 1), "w7": (-120, 120, 1), "w1": (-180, 180, 1), "h5": (450, 610, 1), "t1": (-100, 20, 1), "rh": (0, 100, 1), "dew": (-70, 40, 1), "feel": (-90, 60, 1), "cloud": (0, 100, 1), "down": (50, 500, 1), "skin": (-80, 70, 1), "gust": (0, 60, 1), "cape": (0, 5000, 2), "cw": (0, 3, 2), "w": (0, 75, 1), "r": (0, 20, 2), "s": (0, 3, 2), "p": (850, 1106, 1), "wave": (0, 16, 2), "dir": (-20, 20, 1), "cur": (-3, 3, 2), "sst": (-2, 34, 1)}
-ORDER = [("temp", "t"), ("wind", "u"), ("jet", "ju"), ("rain", "r"), ("water", "w"), ("river", "qu"), ("press", "p"), ("snow", "s"), ("t850", "t8"), ("z500", "h5"), ("w70", "u7"), ("w10", "u1"), ("t10", "t1"), ("t700", "t7"), ("humid", "rh"), ("dew", "dew"), ("feel", "feel"), ("cloud", "cloud"), ("down", "down"), ("skin", "skin"), ("gust", "gust"), ("cape", "cape"), ("cloudwater", "cw")]
+R = {"ivt": (-1900, 1900, 1), "t": (-70, 50, 1), "u": (-50, 50, 1), "j": (-120, 120, 1), "w8": (-80, 80, 1), "w5": (-110, 110, 1), "w7": (-120, 120, 1), "w1": (-180, 180, 1), "h5": (450, 610, 1), "t1": (-100, 20, 1), "rh": (0, 100, 1), "dew": (-70, 40, 1), "feel": (-90, 60, 1), "cloud": (0, 100, 1), "down": (50, 500, 1), "skin": (-80, 70, 1), "gust": (0, 60, 1), "cape": (0, 5000, 2), "cw": (0, 3, 2), "acc": (0, 60, 2), "w": (0, 75, 1), "r": (0, 20, 2), "s": (0, 3, 2), "p": (850, 1106, 1), "wave": (0, 16, 2), "dir": (-20, 20, 1), "cur": (-3, 3, 2), "sst": (-2, 34, 1)}
+ORDER = [("temp", "t"), ("wind", "u"), ("jet", "ju"), ("rain", "r"), ("acc", "acc"), ("water", "w"), ("river", "qu"), ("press", "p"), ("snow", "s"), ("t850", "t8"), ("z500", "h5"), ("w70", "u7"), ("w10", "u1"), ("t10", "t1"), ("t700", "t7"), ("humid", "rh"), ("dew", "dew"), ("feel", "feel"), ("cloud", "cloud"), ("down", "down"), ("skin", "skin"), ("gust", "gust"), ("cape", "cape"), ("cloudwater", "cw")]
 CUT = {}
 def share(lo, step, n, a, b, m, turn=False):
     """how much of every cell of the source (centres lo + k * step) lies in each of m equal cells from a to b"""
@@ -80,7 +80,7 @@ def write(folder, n, raw, fine=True):
         for f, *q in SETS:
             if q[0] in g: save(sub + n + f + ".webp", *(b(x, x) for x in q))
         save(sub + n + "p.webp", *two(g["p"], per > 1), o)
-        if "r" in g: save(sub + n + "r.webp", b("r", "r"), b("s", "s"), o)
+        if "r" in g: save(sub + n + "r.webp", b("r", "r"), b("s", "s"), b("acc", "acc"))
     return out
 def far(a, b): p, q = np.radians(a[:2]), np.radians(b[:2]); return 6371 * np.arccos(np.clip(np.sin(p[1]) * np.sin(q[1]) + np.cos(p[1]) * np.cos(q[1]) * np.cos(p[0] - q[0]), -1, 1))
 def centres(p, land):
@@ -160,12 +160,22 @@ def vapour(r, s):
             thick = np.clip(ps - up * 100, 0, (low - up) * 100); total = total + thick * (g["SPFH", low][0] * g[w, low][0] + g["SPFH", up][0] * g[w, up][0]) / 2
         out[k] = ((total + np.clip(ps - 1e5, 0, None) * g["SPFH", 1000][0] * g[w, 1000][0]) / 9.80665, *g["ps"][1:])
     return out
+def fell(r, s):
+    """what fell in the last three hours, in mm. NOAA adds it up in boxes of six hours: halfway the box it is there as it is, at the end of the box the first half goes off"""
+    def box(s):
+        rows = [l.split(":") for l in fetch(gfs(r, s) + ".idx").decode().splitlines()]; got = {}
+        for i, q in enumerate(rows):
+            if q[3] == "APCP" and q[5].endswith("hour acc fcst"): a, b = q[5].split()[0].split("-"); got.setdefault(int(a), (int(q[1]), int(rows[i + 1][1])))
+        return got
+    get = lambda s, p: grib(fetch(gfs(r, s), p[0], p[1] - p[0])); now3 = box(s)
+    if s - 3 in now3: return get(s, now3[s - 3])
+    f, g = get(s, now3[s - 6]), get(s - 3, box(s - 3)[s - 6]); return (np.clip(f[0] - g[0], 0, None), *f[1:])
 def noaa(t, run, more=False):
     r, s = step_of(t, run); g = pieces(gfs(r, s), {**GFS, **(MORE if more else {})}); g.pop("z"); g["t"], g["p"], g["r"] = scale(g["t"], 1, -273.15), scale(g["p"], .01), scale(g["r"], 3600)
-    g["h5"] = scale(g["h5"], .1); g.update({k: scale(g[k], 1, -273.15) for k in ("t7", "t8", "t1", "dew", "feel", "skin") if k in g}); g.update(vapour(r, s)); return g
-DAYS, NEW = 92, 240
+    g["h5"] = scale(g["h5"], .1); g.update({k: scale(g[k], 1, -273.15) for k in ("t7", "t8", "t1", "dew", "feel", "skin") if k in g}); g.update(vapour(r, s)); g["acc"] = fell(r, s); return g
+DAYS, NEW, MADE = 92, 240, "2: with what fell in three hours"      # another MADE: everything of the past is made again
 def past():
-    run = newest(lambda r: gfs(r, 12) + ".idx"); box = OUT / "past"; box.mkdir(exist_ok=True); book = box / "centres.json"; have = json.loads(book.read_text()) if book.exists() else {}; land = high(); t0 = time.time()
+    run = newest(lambda r: gfs(r, 12) + ".idx"); box = OUT / "past"; box.mkdir(exist_ok=True); book = box / "centres.json"; note = box / "made.txt"; have = json.loads(book.read_text()) if book.exists() and note.exists() and note.read_text() == MADE else {}; note.write_text(MADE); land = high(); t0 = time.time()
     last = run.replace(hour=run.hour // 3 * 3); want = [last - dt.timedelta(hours=3 * k) for k in range(DAYS * 8)]; keep = {f"{t:%Y%m%d%H}" for t in want}; letters = ["", "j", "v", "p", "r"] + [q[0] for q in SKY]
     for f in box.glob("2*.webp"):
         if f.name[:10] not in keep: f.unlink()
@@ -205,8 +215,8 @@ def ec(r, s, want):                                                     # want: 
 def ecmwf():
     run = newest(lambda r: EC(r, AHEAD + 12) + ".index")
     def read(t):
-        g = ec(*step_of(t, run), {("2t", ""): "t", ("10u", ""): "u", ("10v", ""): "v", ("u", "250"): "ju", ("v", "250"): "jv", ("tcwv", ""): "w", ("msl", ""): "p", ("tprate", ""): "r", ("sd", ""): "s", ("rsn", ""): "d", ("t", "850"): "t8", ("u", "850"): "u8", ("v", "850"): "v8", ("t", "700"): "t7", ("u", "700"): "u3", ("v", "700"): "v3", ("gh", "500"): "h5", ("u", "500"): "u5", ("v", "500"): "v5"}); g["t7"], g["t8"], g["h5"] = scale(g["t7"], 1, -273.15), scale(g["t8"], 1, -273.15), scale(g["h5"], .1)
-        g["t"], g["p"], g["r"] = scale(g["t"], 1, -273.15), scale(g["p"], .01), scale(g["r"], 3600); d = g.pop("d")[0]; g["s"] = (g["s"][0] * 1000 / np.clip(np.nan_to_num(d, nan=300), 50, 900), *g["s"][1:]); return g      # snow as deep as it lies, not as water
+        r, s = step_of(t, run); before = ec(r, s - 3, {("tp", ""): "q"})["q"][0] if s > 3 else 0; g = ec(r, s, {("tp", ""): "acc", ("2t", ""): "t", ("10u", ""): "u", ("10v", ""): "v", ("u", "250"): "ju", ("v", "250"): "jv", ("tcwv", ""): "w", ("msl", ""): "p", ("tprate", ""): "r", ("sd", ""): "s", ("rsn", ""): "d", ("t", "850"): "t8", ("u", "850"): "u8", ("v", "850"): "v8", ("t", "700"): "t7", ("u", "700"): "u3", ("v", "700"): "v3", ("gh", "500"): "h5", ("u", "500"): "u5", ("v", "500"): "v5"}); g["t7"], g["t8"], g["h5"] = scale(g["t7"], 1, -273.15), scale(g["t8"], 1, -273.15), scale(g["h5"], .1)
+        g["t"], g["p"], g["r"] = scale(g["t"], 1, -273.15), scale(g["p"], .01), scale(g["r"], 3600); g["acc"] = (np.clip(g["acc"][0] - before, 0, None) * 1000, *g["acc"][1:]); d = g.pop("d")[0]; g["s"] = (g["s"][0] * 1000 / np.clip(np.nan_to_num(d, nan=300), 50, 900), *g["s"][1:]); return g      # snow as deep as it lies, not as water
     make("ecmwf/", run, read, "ECMWF")
 def gdps():
     def url(r, s, w): return f"https://dd.weather.gc.ca/{r:%Y%m%d}/WXO-DD/model_gdps/15km/{r:%H}/{s:03d}/{r:%Y%m%dT%H}Z_MSC_GDPS_{w}_LatLon0.15_PT{s:03d}H.grib2"
