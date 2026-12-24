@@ -6,7 +6,8 @@
   globe.py past      the same maps of NOAA GFS for the days behind us, in the folder past, one degree only. A map that is made is never made again: the workflow keeps the folder in its cache, and every
                      run adds what is new and up to NEW older maps, until there are DAYS days. Highs and lows come from past/centres.json
   globe.py ecmwf | gdps | ukmo   the same maps from ECMWF (open data, the copy at Google), Canada's GDPS and the UK Met Office, in a folder of that name
-  globe.py sea       currents and water temperature from NOAA's RTOFS, a map a day (sea/<time>c.webp, a quarter of a degree)
+  globe.py anom      sea temperature against normal, from NOAA's OISST: a map every five days for a year, and the newest day (anom/)
+  globe.py sea       the period of the highest waves from NOAA's GFS-Wave every 3 hours (sea/<time>w.webp, half a degree), currents and water temperature from NOAA's RTOFS, a map a day (sea/<time>c.webp, a quarter of a degree)
   globe.py air       NASA GEOS-CF, once a day, five days ahead: methane, CO2, carbon monoxide, ozone, NO2, SO2, smoke and dust, a picture each
 Row 0 is the most northern row, column 0 begins at Greenwich. The folder h beside the weather maps holds the same in half a degree, for who zooms in. What a byte means is in weather.json and air.json ("r": range, "p": power). Highs and lows are followed from map to map here."""
 import datetime as dt, json, sys, time, urllib.request
@@ -44,7 +45,7 @@ MORE = {("RH", "2 m above ground"): "rh", ("DPT", "2 m above ground"): "dew", ("
         ("GUST", "surface"): "gust", ("CAPE", "surface"): "cape", ("CWAT", "entire atmosphere (considered as a single layer)"): "cw"}      # only for the forecast, not for the past (room)
 SETS = [("a", "rh", "dew", "feel"), ("b", "cloud", "down", "skin"), ("c", "gust", "cape", "cw")]; MEAN = ("DLWRF",)      # DLWRF is only there as a mean of the last hours
 SKY = [("d", "t7", "u3", "v3", "t", "w8"), ("k", "t8", "u8", "v8", "t", "w8"), ("m", "h5", "u5", "v5", "h5", "w5"), ("n", None, "u7", "v7", "t1", "w7"), ("q", "t1", "u1", "v1", "t1", "w1")]      # the letter of the file, its fields, and their ranges in R
-R = {"ivt": (-1900, 1900, 1), "t": (-70, 50, 1), "u": (-50, 50, 1), "j": (-120, 120, 1), "w8": (-80, 80, 1), "w5": (-110, 110, 1), "w7": (-120, 120, 1), "w1": (-180, 180, 1), "h5": (450, 610, 1), "t1": (-100, 20, 1), "rh": (0, 100, 1), "dew": (-70, 40, 1), "feel": (-90, 60, 1), "cloud": (0, 100, 1), "down": (50, 500, 1), "skin": (-80, 70, 1), "gust": (0, 60, 1), "cape": (0, 5000, 2), "cw": (0, 3, 2), "acc": (0, 60, 2), "w": (0, 75, 1), "r": (0, 20, 2), "s": (0, 3, 2), "p": (850, 1106, 1), "cur": (-3, 3, 2), "sst": (-2, 34, 1)}
+R = {"ivt": (-1900, 1900, 1), "t": (-70, 50, 1), "u": (-50, 50, 1), "j": (-120, 120, 1), "w8": (-80, 80, 1), "w5": (-110, 110, 1), "w7": (-120, 120, 1), "w1": (-180, 180, 1), "h5": (450, 610, 1), "t1": (-100, 20, 1), "rh": (0, 100, 1), "dew": (-70, 40, 1), "feel": (-90, 60, 1), "cloud": (0, 100, 1), "down": (50, 500, 1), "skin": (-80, 70, 1), "gust": (0, 60, 1), "cape": (0, 5000, 2), "cw": (0, 3, 2), "acc": (0, 60, 2), "w": (0, 75, 1), "r": (0, 20, 2), "s": (0, 3, 2), "p": (850, 1106, 1), "per": (0, 25, 1), "anom": (-6, 6, 1), "cur": (-3, 3, 2), "sst": (-2, 34, 1)}
 ORDER = [("temp", "t"), ("wind", "u"), ("jet", "ju"), ("rain", "r"), ("acc", "acc"), ("water", "w"), ("river", "qu"), ("press", "p"), ("snow", "s"), ("t850", "t8"), ("z500", "h5"), ("w70", "u7"), ("w10", "u1"), ("t10", "t1"), ("t700", "t7"), ("humid", "rh"), ("dew", "dew"), ("feel", "feel"), ("cloud", "cloud"), ("down", "down"), ("skin", "skin"), ("gust", "gust"), ("cape", "cape"), ("cloudwater", "cw")]
 CUT = {}
 def share(lo, step, n, a, b, m, turn=False):
@@ -246,6 +247,18 @@ def spread(a, n=6):                                                     # give t
     return a
 def sea():
     (OUT / "sea").mkdir(exist_ok=True)
+    # the peak wave period (Freegrass, 25 December 2026): long waves run ahead of the storm that made them, right across an ocean. Colours only: moving lines for waves were tried and did not work
+    waves, wr = [], None; url = lambda r, s: GFS_URL(r=r, w=f"wave/gridded/gfswave.t{r:%H}z.global.0p25.f{s:03d}.grib2")
+    try:
+        wr = newest(lambda r: url(r, AHEAD + 12) + ".idx")
+        def wave(h):
+            t = zero + dt.timedelta(hours=h)
+            try: T = cells(pieces(url(*step_of(t, wr)), {("PERPW", "surface"): "T"})["T"], 2)
+            except Exception as e: print("left out", t, repr(e)[:160], flush=True); return None
+            n = f"{t:%Y%m%d%H}"; save(f"sea/{n}w.webp", byte(np.nan_to_num(spread(T, 3)), *R["per"])); return f"{t:%Y-%m-%dT%H}:00Z", n, round(float(np.nanmax(T)), 1)
+        with ThreadPoolExecutor(6) as pool: waves = [r for r in pool.map(wave, range(-BACK, AHEAD + 1, STEP)) if r]
+        print("waves", len(waves), "longest", max(r[2] for r in waves), "s", round(sum(f.stat().st_size for f in OUT.glob("sea/*w.webp")) / 1e6, 1), "MB", flush=True)
+    except Exception as e: print("no waves this time", repr(e)[:200], flush=True); waves = []
     # currents and water temperature: NOAA's ocean model RTOFS, one run a day, a twelfth of a degree, brought back to a quarter. (ECMWF has currents too, but none under the ice.)
     import netCDF4 as nc; from scipy.spatial import cKDTree
     rt = lambda r, s: f"https://nomads.ncep.noaa.gov/pub/data/nccf/com/rtofs/prod/rtofs.{r:%Y%m%d}/rtofs_glo_2ds_f{s:03d}_prog.nc"; day = now.replace(hour=0); cr = None
@@ -271,7 +284,7 @@ def sea():
         if land is None: land = ok; save("sea/land.webp", (~ok * 255).astype(np.uint8))
     print("currents", round(sum(f.stat().st_size for f in OUT.glob("sea/*c.webp")) / 1e6, 1), "MB"); run = cr
     if not days: raise SystemExit("no currents this time: the old ones stay (carry.py)")
-    (OUT / "sea" / "sea.json").write_text(json.dumps({"run": f"{run:%Y-%m-%dT%H}:00Z", "crun": f"{cr:%Y-%m-%dT%H}:00Z", "r": {k: R[k] for k in ("cur", "sst")}, "waves": [], "currents": days}, separators=(",", ":")))
+    (OUT / "sea" / "sea.json").write_text(json.dumps({"run": f"{run:%Y-%m-%dT%H}:00Z", "crun": f"{cr:%Y-%m-%dT%H}:00Z", "r": {k: R[k] for k in ("cur", "sst", "per")}, "wrun": f"{wr:%Y-%m-%dT%H}:00Z" if wr else "", "waves": [r[:2] for r in waves], "currents": days}, separators=(",", ":")))
 
 # ---------------------------------------------------------------- gases, smoke and dust
 NASA = "https://opendap.nccs.nasa.gov/dods/gmao/geos-cf/v2/fcst/"; GHG, COL = "ghg_inst_3hr_glo_L1440x721_v72", "xgc_tavg_1hr_glo_L1440x721_slv"
@@ -323,4 +336,25 @@ def air():
     except Exception as e:
         print("NASA did not answer:", repr(e)[:200])
         if old and (now - dt.datetime.fromisoformat(old["run"][:16])).days < 4: keep(old)
-if __name__ == "__main__": {"weather": weather, "past": past, "air": air, "sea": sea, "ecmwf": ecmwf, "gdps": gdps, "ukmo": ukmo}[sys.argv[1]]()
+def anom():
+    """Sea temperature against normal (Freegrass, 25 December 2026: "then we can see el nino"). NOAA's OISST v2.1, from satellites, buoys and ships, a quarter of a degree; normal is 1971 to 2000, NOAA's own choice in these files.
+    A day is first "preliminary" and made again after two weeks. What is made stays (the cache of the workflow), a day every five days for a year, plus the newest."""
+    import netCDF4 as nc
+    D = OUT / "anom"; D.mkdir(exist_ok=True); J = D / "anom.json"; old = {f[1]: f for f in json.loads(J.read_text())["frames"]} if J.exists() else {}; today = now.replace(hour=0); base = "https://www.ncei.noaa.gov/data/sea-surface-temperature-optimum-interpolation/v2.1/access/avhrr"
+    def make(d):
+        n = f"{d:%Y%m%d}"; had = old.get(n)
+        if had and (D / f"{n}a.webp").exists() and (not had[2] or (today - d).days < 17): return had
+        for early in ((True, False) if (today - d).days < 14 else (False, True)):
+            try: x = nc.Dataset("x", memory=fetch(f"{base}/{d:%Y%m}/oisst-avhrr-v02r01.{n}{'_preliminary' * early}.nc", tries=2)); break
+            except Exception as e: err = e
+        else: print("not there", n, repr(err)[-100:], flush=True); return had if had and (D / f"{n}a.webp").exists() else None
+        a = np.ma.filled(np.squeeze(x["anom"][:]).astype(np.float32), np.nan); la, lo = x["lat"][:], x["lon"][:]; x.close(); box = a[(la > -5) & (la < 5)][:, (lo > 190) & (lo < 240)]
+        q = cells((a, float(la[0]), float(la[1] - la[0]), float(lo[0]), float(lo[1] - lo[0])), 2); save(f"anom/{n}a.webp", byte(np.nan_to_num(spread(q, 4)), *R["anom"])); return [f"{d:%Y-%m-%dT12}:00Z", n, int(early), round(float(np.nanmean(box)), 2)]      # the last: the mean of Nino 3.4
+    last = next((f for k in range(1, 15) if (f := make(today - dt.timedelta(days=k)))), None)
+    if not last: raise SystemExit("no sea temperatures this time: the old ones stay (carry.py)")
+    end = dt.datetime.strptime(last[1], "%Y%m%d"); g = dt.datetime(2020, 1, 1); days = [d for k in range(1, 370) if (d := end - dt.timedelta(days=k)) >= end - dt.timedelta(days=366) and (d - g).days % 5 == 0]; F = sorted([f for d in days if (f := make(d))] + [last])
+    for f in D.glob("*a.webp"):
+        if f.name[:8] not in {q[1] for q in F}: f.unlink()
+    J.write_text(json.dumps({"run": F[-1][0], "r": {"anom": R["anom"]}, "frames": F}, separators=(",", ":"))); print("sea temperature", len(F), "days", F[0][1], F[-1][1], "Nino 3.4", [q[3] for q in F[::6]], F[-1][3], round(sum(f.stat().st_size for f in D.glob("*")) / 1e6, 1), "MB", flush=True)
+
+if __name__ == "__main__": {"weather": weather, "past": past, "air": air, "sea": sea, "anom": anom, "ecmwf": ecmwf, "gdps": gdps, "ukmo": ukmo}[sys.argv[1]]()

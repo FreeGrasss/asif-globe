@@ -20,7 +20,7 @@ jobs:
     continue-on-error: true
     strategy:
       fail-fast: false
-      matrix: { part: [weather, past, air, sea, ecmwf, gdps, ukmo] }
+      matrix: { part: [weather, past, air, sea, anom, ecmwf, gdps, ukmo] }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -29,7 +29,13 @@ jobs:
       - if: matrix.part == 'past'      # the days behind us are made once and kept here; every run adds to them
         uses: actions/cache/restore@v4
         with: { path: site/past, key: "past-${{ github.run_id }}", restore-keys: "past-" }
+      - if: matrix.part == 'anom'
+        uses: actions/cache/restore@v4
+        with: { path: site/anom, key: "anom-${{ github.run_id }}", restore-keys: "anom-" }
       - run: python globe.py ${{ matrix.part }}
+      - if: matrix.part == 'anom'
+        uses: actions/cache/save@v4
+        with: { path: site/anom, key: "anom-${{ github.run_id }}-${{ github.run_attempt }}" }
       - if: matrix.part == 'past'
         uses: actions/cache/save@v4
         with: { path: site/past, key: "past-${{ github.run_id }}-${{ github.run_attempt }}" }
