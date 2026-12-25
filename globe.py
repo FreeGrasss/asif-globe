@@ -174,6 +174,13 @@ def fell(r, s):
 def noaa(t, run, more=False):
     r, s = step_of(t, run); g = pieces(gfs(r, s), {**GFS, **(MORE if more else {})}); g.pop("z"); g["t"], g["p"], g["r"] = scale(g["t"], 1, -273.15), scale(g["p"], .01), scale(g["r"], 3600)
     g["h5"] = scale(g["h5"], .1); g.update({k: scale(g[k], 1, -273.15) for k in ("t7", "t8", "t1", "dew", "feel", "skin") if k in g}); g.update(vapour(r, s)); g["acc"] = fell(r, s); return g
+def shore():                                                            # where GFS has land, a quarter of a degree
+    if "land" not in CUT: q = newest(lambda r: gfs(r, 0) + ".idx"); CUT["land"] = pieces(gfs(q, 0), {("LAND", "surface"): "l"})["l"][0] > .5
+    return CUT["land"]
+def icy(ice):
+    """The ice, a quarter of a degree. On land there is none, and a sharp step from ice to none at the coast would draw an ice edge along every shore: so the land beside the sea gets the ice of the sea next to it, and the page draws no edge on land
+    (Freegrass, 25 December 2026: "people will think that the ice edge on the ocean is further out too"). """
+    a = np.where(shore(), np.nan, np.nan_to_num(ice[0])); return byte(np.nan_to_num(spread(cells((a, *ice[1:]), 4), 14)), 0, 1)
 DAYS, NEW, MADE = 92, 240, "2: with what fell in three hours"      # another MADE: everything of the past is made again
 def past():
     run = newest(lambda r: gfs(r, 12) + ".idx"); box = OUT / "past"; box.mkdir(exist_ok=True); book = box / "centres.json"; note = box / "made.txt"; have = json.loads(book.read_text()) if book.exists() and note.exists() and note.read_text() == MADE else {}; note.write_text(MADE); land = high(); t0 = time.time()
@@ -184,10 +191,17 @@ def past():
     def one(t):
         n = f"{t:%Y%m%d%H}"
         if time.time() - t0 > 1300: return None
-        try: raw = noaa(t, run); ice = raw.pop("ice"); t.hour == 12 and save(f"past/{n}i.webp", byte(np.nan_to_num(cells(ice, 1)), 0, 1)); g = write("past/", n, raw, False); return n, centres(g["p"].astype(float).copy(), land)
+        try: raw = noaa(t, run); ice = raw.pop("ice"); t.hour == 12 and save(f"past/{n}i.webp", icy(ice)); g = write("past/", n, raw, False); return n, centres(g["p"].astype(float).copy(), land)
         except Exception as e: print("left out", t, repr(e)[:160], flush=True); return None
     todo = [t for t in want if f"{t:%Y%m%d%H}" not in have][:NEW]
     with ThreadPoolExecutor(6) as pool: made = [q for q in pool.map(one, todo) if q]
+    def again(f):                                                       # the ice of before 25 December was a degree coarse
+        t = dt.datetime.strptime(f.name[:10], "%Y%m%d%H"); q, k = step_of(t, run)
+        try: save(f"past/{f.name}", icy(pieces(gfs(q, k), {("ICEC", "surface"): "ice"})["ice"]))
+        except Exception as e: print("ice left out", t, repr(e)[:120], flush=True)
+    coarse = [f for f in box.glob("2*i.webp") if Image.open(f).width != 1440]
+    with ThreadPoolExecutor(6) as pool: list(pool.map(again, coarse))
+    print("ice made again:", len(coarse), flush=True)
     have.update(made); book.write_text(json.dumps(have, separators=(",", ":"))); names = []
     for t in want:                                                      # without a hole of more than half a day: what lies behind such a hole waits until it is filled
         n = f"{t:%Y%m%d%H}"
@@ -201,7 +215,7 @@ def weather():
     run = newest(lambda r: gfs(r, AHEAD + 12) + ".idx")
     def read(t):
         g = noaa(t, run, True); ice = g.pop("ice")
-        if t == zero: save("ice.webp", byte(np.nan_to_num(cells(ice, 1)), 0, 1))
+        if t == zero: save("ice.webp", icy(ice))
         return g
     make("", run, read, "NOAA GFS")
 
