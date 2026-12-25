@@ -6,7 +6,7 @@
   globe.py past      the same maps of NOAA GFS for the days behind us, in the folder past, one degree only. A map that is made is never made again: the workflow keeps the folder in its cache, and every
                      run adds what is new and up to NEW older maps, until there are DAYS days. Highs and lows come from past/centres.json
   globe.py ecmwf | gdps | ukmo   the same maps from ECMWF (open data, the copy at Google), Canada's GDPS and the UK Met Office, in a folder of that name
-  globe.py anom      sea temperature against normal, from NOAA's OISST: a map every five days for a year, and the newest day (anom/)
+  globe.py anom      sea temperature against normal, from NOAA's OISST: a year, a map every three days (anom/)
   globe.py sea       the period of the highest waves from NOAA's GFS-Wave every 3 hours (sea/<time>w.webp, half a degree), currents and water temperature from NOAA's RTOFS, a map a day (sea/<time>c.webp, a quarter of a degree)
   globe.py air       NASA GEOS-CF, once a day, five days ahead: methane, CO2, carbon monoxide, ozone, NO2, SO2, smoke and dust, a picture each
 Row 0 is the most northern row, column 0 begins at Greenwich. The folder h beside the weather maps holds the same in half a degree, for who zooms in. What a byte means is in weather.json and air.json ("r": range, "p": power). Highs and lows are followed from map to map here."""
@@ -351,24 +351,36 @@ def air():
         print("NASA did not answer:", repr(e)[:200])
         if old and (now - dt.datetime.fromisoformat(old["run"][:16])).days < 4: keep(old)
 def anom():
-    """Sea temperature against normal (Freegrass, 25 December 2026: "then we can see el nino"). NOAA's OISST v2.1, from satellites, buoys and ships, a quarter of a degree; normal is 1971 to 2000, NOAA's own choice in these files.
-    A day is first "preliminary" and made again after two weeks. What is made stays (the cache of the workflow), a day every five days for a year, plus the newest."""
+    """Sea temperature anomaly (Freegrass, 25 December 2026: "then we can see el nino"). NOAA's OISST v2.1, from satellites, buoys and ships, a quarter of a degree; normal is 1971 to 2000, NOAA's own choice in these files.
+    A year, a map every three days, each the mean of the days around it (nine days, the middle counts most): single days are restless, and then the film jumps ("horrible", Freegrass).
+    A day is first "preliminary" and made again after two weeks. The days themselves stay in work_anom (the cache of the workflow); only the means are published."""
     import netCDF4 as nc
-    D = OUT / "anom"; D.mkdir(exist_ok=True); J = D / "anom.json"; old = {f[1]: f for f in json.loads(J.read_text())["frames"]} if J.exists() else {}; today = now.replace(hour=0); base = "https://www.ncei.noaa.gov/data/sea-surface-temperature-optimum-interpolation/v2.1/access/avhrr"
-    def make(d):
-        n = f"{d:%Y%m%d}"; had = old.get(n)
-        if had and (D / f"{n}a.webp").exists() and (not had[2] or (today - d).days < 17): return had
-        for early in ((True, False) if (today - d).days < 14 else (False, True)):
-            try: x = nc.Dataset("x", memory=fetch(f"{base}/{d:%Y%m}/oisst-avhrr-v02r01.{n}{'_preliminary' * early}.nc", tries=2)); break
-            except Exception as e: err = e
-        else: print("not there", n, repr(err)[-100:], flush=True); return had if had and (D / f"{n}a.webp").exists() else None
-        a = np.ma.filled(np.squeeze(x["anom"][:]).astype(np.float32), np.nan); la, lo = x["lat"][:], x["lon"][:]; x.close(); box = a[(la > -5) & (la < 5)][:, (lo > 190) & (lo < 240)]
-        q = cells((a, float(la[0]), float(la[1] - la[0]), float(lo[0]), float(lo[1] - lo[0])), 2); save(f"anom/{n}a.webp", byte(np.nan_to_num(spread(q, 4)), *R["anom"])); return [f"{d:%Y-%m-%dT12}:00Z", n, int(early), round(float(np.nanmean(box)), 2)]      # the last: the mean of Nino 3.4
-    last = next((f for k in range(1, 15) if (f := make(today - dt.timedelta(days=k)))), None)
+    D, K = OUT / "anom", Path("work_anom"); D.mkdir(exist_ok=True); K.mkdir(exist_ok=True); today = now.replace(hour=0); base = "https://www.ncei.noaa.gov/data/sea-surface-temperature-optimum-interpolation/v2.1/access/avhrr"; lock = __import__("threading").Lock(); t0 = time.time()
+    def day(d):                                                         # a day as bytes; "p" in the name: preliminary
+        n = f"{d:%Y%m%d}"; good, first = K / f"{n}.png", K / f"{n}p.png"; age = (today - d).days
+        if good.exists(): return good
+        if first.exists() and age < 17: return first
+        for early in ((True, False) if age < 14 else (False, True)):
+            try: raw = fetch(f"{base}/{d:%Y%m}/oisst-avhrr-v02r01.{n}{'_preliminary' * early}.nc", tries=2); break
+            except Exception: pass
+        else: return first if first.exists() else None
+        with lock: x = nc.Dataset("x", memory=raw); a = np.ma.filled(np.squeeze(x["anom"][:]).astype(np.float32), np.nan); la, lo = np.array(x["lat"][:]), np.array(x["lon"][:]); x.close()
+        f = first if early else good; Image.fromarray(byte(np.nan_to_num(spread(cells((a, float(la[0]), float(la[1] - la[0]), float(lo[0]), float(lo[1] - lo[0])), 2), 4)), *R["anom"])).save(f)
+        if not early and first.exists(): first.unlink()
+        return f
+    last = next((d for k in range(1, 15) if day(d := today - dt.timedelta(days=k))), None)
     if not last: raise SystemExit("no sea temperatures this time: the old ones stay (carry.py)")
-    end = dt.datetime.strptime(last[1], "%Y%m%d"); g = dt.datetime(2020, 1, 1); days = [d for k in range(1, 370) if (d := end - dt.timedelta(days=k)) >= end - dt.timedelta(days=366) and (d - g).days % 5 == 0]; F = sorted([f for d in days if (f := make(d))] + [last])
-    for f in D.glob("*a.webp"):
-        if f.name[:8] not in {q[1] for q in F}: f.unlink()
-    J.write_text(json.dumps({"run": F[-1][0], "r": {"anom": R["anom"]}, "frames": F}, separators=(",", ":"))); print("sea temperature", len(F), "days", F[0][1], F[-1][1], "Nino 3.4", [q[3] for q in F[::6]], F[-1][3], round(sum(f.stat().st_size for f in D.glob("*")) / 1e6, 1), "MB", flush=True)
+    days = [last - dt.timedelta(days=k) for k in range(371)]
+    with ThreadPoolExecutor(6) as pool: have = {d: f for d, f in zip(days, pool.map(day, days)) if f}
+    for f in K.glob("*.png"):
+        if f not in have.values(): f.unlink()
+    for f in D.glob("*"): f.unlink()
+    F, box = [], None; back = lambda q: q / 255 * 12 - 6
+    for k in range(363, -1, -3):
+        t = last - dt.timedelta(days=k); near = [(5 - abs(e), have[t + dt.timedelta(days=e)]) for e in range(-4, 5) if t + dt.timedelta(days=e) in have]
+        if len(near) < 3: continue
+        m = sum(w * np.asarray(Image.open(f)).astype(np.float32) for w, f in near) / sum(w for w, _ in near); n = f"{t:%Y%m%d}"; save(f"anom/{n}a.webp", np.round(m).astype(np.uint8)); F.append([f"{t:%Y-%m-%dT12}:00Z", n, 0, round(float(back(m[170:190, 380:480]).mean()), 2)])      # the last: the mean of Nino 3.4
+    if len(F) < 60: raise SystemExit("too few days")
+    (D / "anom.json").write_text(json.dumps({"run": F[-1][0], "r": {"anom": R["anom"]}, "frames": F}, separators=(",", ":"))); print("sea temperature", len(have), "days,", len(F), "maps", F[0][1], F[-1][1], "Nino 3.4", [q[3] for q in F[::10]], F[-1][3], round(sum(f.stat().st_size for f in D.glob("*")) / 1e6, 1), "MB,", round(time.time() - t0), "s", flush=True)
 
 if __name__ == "__main__": {"weather": weather, "past": past, "air": air, "sea": sea, "anom": anom, "ecmwf": ecmwf, "gdps": gdps, "ukmo": ukmo}[sys.argv[1]]()

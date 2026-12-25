@@ -31,11 +31,11 @@ jobs:
         with: { path: site/past, key: "past-${{ github.run_id }}", restore-keys: "past-" }
       - if: matrix.part == 'anom'
         uses: actions/cache/restore@v4
-        with: { path: site/anom, key: "anom-${{ github.run_id }}", restore-keys: "anom-" }
+        with: { path: work_anom, key: "anomday-${{ github.run_id }}", restore-keys: "anomday-" }
       - run: python globe.py ${{ matrix.part }}
       - if: matrix.part == 'anom'
         uses: actions/cache/save@v4
-        with: { path: site/anom, key: "anom-${{ github.run_id }}-${{ github.run_attempt }}" }
+        with: { path: work_anom, key: "anomday-${{ github.run_id }}-${{ github.run_attempt }}" }
       - if: matrix.part == 'past'
         uses: actions/cache/save@v4
         with: { path: site/past, key: "past-${{ github.run_id }}-${{ github.run_attempt }}" }
