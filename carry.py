@@ -3,11 +3,12 @@ import datetime as dt, json, sys, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 site = Path("site"); site.mkdir(exist_ok=True); BASES = ["https://freegrasss.github.io/asif-globe/", "https://freegrasss.github.io/asif-gifs/globe/"]      # the second is the old address, until January 2027
-PARTS = (("weather", "weather.json", 36), ("past", "past/weather.json", 96), ("air", "air.json", 96), ("sea", "sea/sea.json", 36), ("anom", "anom/anom.json", 480), ("ecmwf", "ecmwf/weather.json", 36), ("gdps", "gdps/weather.json", 48), ("ukmo", "ukmo/weather.json", 48))
+PARTS = (("weather", "weather.json", 36), ("past", "past/weather.json", 96), ("air", "air.json", 96), ("sea", "sea/sea.json", 36), ("deep", "deep/deep.json", 96), ("anom", "anom/anom.json", 480), ("ecmwf", "ecmwf/weather.json", 36), ("gdps", "gdps/weather.json", 48), ("ukmo", "ukmo/weather.json", 48))
 def web(name, base): return urllib.request.urlopen(base + name, timeout=60).read()
 def names(part, old):
     if part == "air": return [g + n for _, n in old["frames"] for g in old["gas"]]
     if part == "sea": return ["sea/land"] + [f"sea/{n}w" for _, n in old.get("waves", [])] + [f"sea/{n}c" for _, n in old["currents"]]
+    if part == "deep": return [f"deep/land{z}" for z in old["depths"]] + [f"deep/{n}c{z}" for _, n in old["frames"] for z in old["depths"]]
     if part == "anom": return [f"anom/{f[1]}a" for f in old["frames"]]
     d = "" if part == "weather" else part + "/"; L = old.get("layers"); sets = ["", "p"] + ["j"] * (not L or "jet" in L or "water" in L) + ["r"] * (not L or "rain" in L)
     sets += ["v"] * ("river" in (L or []))

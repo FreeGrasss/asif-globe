@@ -8,6 +8,7 @@
   globe.py ecmwf | gdps | ukmo   the same maps from ECMWF (open data, the copy at Google), Canada's GDPS and the UK Met Office, in a folder of that name
   globe.py anom      sea temperature against normal, from NOAA's OISST: a year, a map every three days (anom/)
   globe.py sea       the period of the highest waves from NOAA's GFS-Wave every 3 hours (sea/<time>w.webp, half a degree), currents and water temperature from NOAA's RTOFS, a map a day (sea/<time>c.webp, a quarter of a degree)
+  globe.py deep      the currents at 100, 400, 1000 and 2000 metres, once a day, from the same RTOFS (deep/)
   globe.py air       NASA GEOS-CF, once a day, five days ahead: methane, CO2, carbon monoxide, ozone, NO2, SO2, smoke and dust, a picture each
 Row 0 is the most northern row, column 0 begins at Greenwich. The folder h beside the weather maps holds the same in half a degree, for who zooms in. What a byte means is in weather.json and air.json ("r": range, "p": power). Highs and lows are followed from map to map here."""
 import datetime as dt, json, sys, time, urllib.request
@@ -300,6 +301,66 @@ def sea():
     if not days: raise SystemExit("no currents this time: the old ones stay (carry.py)")
     (OUT / "sea" / "sea.json").write_text(json.dumps({"run": f"{run:%Y-%m-%dT%H}:00Z", "crun": f"{cr:%Y-%m-%dT%H}:00Z", "r": {k: R[k] for k in ("cur", "sst", "per")}, "wrun": f"{wr:%Y-%m-%dT%H}:00Z" if wr else "", "waves": [r[:2] for r in waves], "currents": days}, separators=(",", ":")))
 
+# ---------------------------------------------------------------- the currents deep in the sea
+DEEP = (100, 400, 1000, 2000)
+class Far:
+    """a file on the web that h5py can read: what we need is fetched in a few large pieces, because NOMADS allows 120 questions a minute"""
+    def __init__(self, url):
+        self.url, self.at, self.have, self.asked = url, 0, [], 0
+        q = urllib.request.Request(url, method="HEAD", headers={"User-Agent": "ASIF Charts (forum.arctic-sea-ice.net companion site)"}); self.size = int(urllib.request.urlopen(q, timeout=60).headers["Content-Length"])
+    def bring(self, a, n): n = min(n, self.size - a); self.have.append((a, fetch(self.url, a, n, t=300))); self.asked += 1; time.sleep(.5)
+    def read(self, n=-1):
+        n = self.size - self.at if n < 0 else min(n, self.size - self.at); a = self.at
+        for _ in range(2):
+            for b, d in reversed(self.have):
+                if b <= a and a + n <= b + len(d): self.at += n; return d[a - b:a - b + n]
+            self.bring(a, max(n, 1 << 20))
+    def readinto(self, b): d = self.read(len(b)); b[:len(d)] = d; return len(d)
+    def seek(self, o, how=0): self.at = o if how == 0 else self.at + o if how == 1 else self.size + o; return self.at
+    def tell(self): return self.at
+    def readable(self): return True
+    def seekable(self): return True
+    def writable(self): return False
+    def flush(self): pass
+def deep():
+    """the currents at four depths, a map a day, from NOAA's RTOFS (deep/<time>c<depth>.webp, a quarter of a degree; deep/land<depth>.webp: where the sea is not that deep). Made once for every run: the workflow keeps the folder in its cache"""
+    import h5py; from scipy.spatial import cKDTree
+    base = "https://nomads.ncep.noaa.gov/pub/data/nccf/com/rtofs/prod/"; name = lambda r, s, v: f"{base}rtofs.{r:%Y%m%d}/rtofs_glo_3dz_{'n024' if not s else f'f{s:03d}'}_daily_3z{v}io.nc"; day = now.replace(hour=0); run = None; F = OUT / "deep"; F.mkdir(exist_ok=True)
+    for _ in range(4):
+        try: Far(name(day, 120, "v")); run = day; break
+        except Exception as e: print("not there:", day, repr(e)[-120:]); day -= dt.timedelta(days=1)
+    if not run: raise SystemExit("no deep currents this time")
+    old = json.loads((F / "deep.json").read_text()) if (F / "deep.json").exists() else {}
+    if old.get("run") == f"{run:%Y-%m-%dT%H}:00Z": print("these are there already:", run); return
+    for f in F.glob("*"): f.unlink()
+    cell = near = None; top = 48; days = []; land = {}; ball = lambda la, lo: np.stack([np.cos(np.radians(la)) * np.cos(np.radians(lo)), np.cos(np.radians(la)) * np.sin(np.radians(lo)), np.sin(np.radians(la))], -1)
+    for s in range(0, 121, 24):
+        q = {}
+        try:
+            for v in "uv":
+                w = Far(name(run, s, v)); h = h5py.File(w, "r"); d = h[v]; Z = [float(z) for z in h["Depth"][:]]; t = dt.datetime(1900, 12, 31) + dt.timedelta(days=float(h["MT"][0]))
+                if cell is None: la, lo = (np.asarray(h[k][:], float).ravel() for k in ("Latitude", "Longitude")); lo %= 360; cell = np.clip(((90 - la) * 4).astype(int), 0, 719) * 1440 + np.clip((lo * 4).astype(int), 0, 1439); far_n = np.flatnonzero(la > 77); y, x = np.mgrid[0:top, 0:1440]; near = far_n[cKDTree(ball(la[far_n], lo[far_n])).query(ball(90 - (y.ravel() + .5) / 4, (x.ravel() + .5) / 4), 4)[1]]; whole = np.maximum(np.bincount(cell, minlength=720 * 1440), 1)
+                where = {}                                                  # the pieces of the file that hold our depths, neighbours taken together
+                for i in range(d.id.get_num_chunks()): c = d.id.get_chunk_info(i); where.setdefault(c.chunk_offset[1], []).append((c.byte_offset, c.size))
+                for z in DEEP:
+                    i = Z.index(float(z)); L = sorted(where[i // d.chunks[1] * d.chunks[1]]); a, b = L[0][0], L[0][0]
+                    for o, n in L:
+                        if o - b > 4e6: w.bring(a, b - a); a = o
+                        b = o + n
+                    w.bring(a, b - a); f = np.asarray(d[0, i], float).ravel(); w.have = [p for p in w.have if len(p[1]) < 3e6]; f[np.abs(f) > 50] = np.nan
+                    ok = np.isfinite(f); n = np.bincount(cell, ok, 720 * 1440); out = np.bincount(cell, np.where(ok, f, 0), 720 * 1440)
+                    with np.errstate(all="ignore"): out = np.where(n >= .5 * whole, out / n, np.nan).reshape(720, 1440); p = f[near]; m = np.isfinite(p).sum(1); out[:top] = np.where(m > 1, np.nansum(p, 1) / np.maximum(m, 1), np.nan).reshape(top, 1440)
+                    q[v, z] = out
+                print(t, v, "pieces", w.asked, flush=True); h.close()
+        except Exception as e: print("left out", s, repr(e)[:200], flush=True); continue
+        n = f"{t:%Y%m%d%H}"
+        for z in DEEP:
+            U, V = q["u", z], q["v", z]; ok = np.isfinite(U) & np.isfinite(V); a, b = (np.where(ok, signed(np.nan_to_num(k), 3, 2), 0).astype(np.uint8) for k in (U, V)); save(f"deep/{n}c{z}.webp", a, b, np.zeros_like(a)); land[z] = ok; sp = np.hypot(U, V)[ok]; print(z, "m: fastest", round(float(sp.max()), 2), "99%", round(float(np.quantile(sp, .99)), 3), "mean", round(float(sp.mean()), 3), "water", round(float(ok.mean()), 3), flush=True)
+        days.append([f"{t:%Y-%m-%dT%H}:00Z", n])
+    if len(days) < 2: raise SystemExit("too few deep maps")
+    for z, ok in land.items(): save(f"deep/land{z}.webp", (~ok * 255).astype(np.uint8))
+    (F / "deep.json").write_text(json.dumps({"run": f"{run:%Y-%m-%dT%H}:00Z", "depths": DEEP, "r": {"cur": R["cur"]}, "frames": days}, separators=(",", ":"))); print("deep", round(sum(f.stat().st_size for f in F.glob("*")) / 1e6, 1), "MB")
+
 # ---------------------------------------------------------------- gases, smoke and dust
 NASA = "https://opendap.nccs.nasa.gov/dods/gmao/geos-cf/v2/fcst/"; GHG, COL = "ghg_inst_3hr_glo_L1440x721_v72", "xgc_tavg_1hr_glo_L1440x721_slv"
 GAS = {"ch4": (GHG, ("xch4",), 1e9, None, 1), "co2": (GHG, ("xco2",), 1e6, None, 1), "co": (COL, ("totcol_co",), 1e-3, (.4, 5, 1.5), 0), "o3": (COL, ("totcol_o3",), 1, (100, 500, 1), 0),
@@ -383,4 +444,4 @@ def anom():
     if len(F) < 60: raise SystemExit("too few days")
     (D / "anom.json").write_text(json.dumps({"run": F[-1][0], "r": {"anom": R["anom"]}, "frames": F}, separators=(",", ":"))); print("sea temperature", len(have), "days,", len(F), "maps", F[0][1], F[-1][1], "Nino 3.4", [q[3] for q in F[::10]], F[-1][3], round(sum(f.stat().st_size for f in D.glob("*")) / 1e6, 1), "MB,", round(time.time() - t0), "s", flush=True)
 
-if __name__ == "__main__": {"weather": weather, "past": past, "air": air, "sea": sea, "anom": anom, "ecmwf": ecmwf, "gdps": gdps, "ukmo": ukmo}[sys.argv[1]]()
+if __name__ == "__main__": {"weather": weather, "past": past, "air": air, "sea": sea, "deep": deep, "anom": anom, "ecmwf": ecmwf, "gdps": gdps, "ukmo": ukmo}[sys.argv[1]]()

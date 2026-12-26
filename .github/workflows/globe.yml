@@ -20,19 +20,25 @@ jobs:
     continue-on-error: true
     strategy:
       fail-fast: false
-      matrix: { part: [weather, past, air, sea, anom, ecmwf, gdps, ukmo] }
+      matrix: { part: [weather, past, air, sea, deep, anom, ecmwf, gdps, ukmo] }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
-      - run: pip install -q numpy pillow eccodes netCDF4 scipy
+      - run: pip install -q numpy pillow eccodes netCDF4 h5py scipy
       - if: matrix.part == 'past'      # the days behind us are made once and kept here; every run adds to them
         uses: actions/cache/restore@v4
         with: { path: site/past, key: "past-${{ github.run_id }}", restore-keys: "past-" }
+      - if: matrix.part == 'deep'      # made once a day
+        uses: actions/cache/restore@v4
+        with: { path: site/deep, key: "deep-${{ github.run_id }}", restore-keys: "deep-" }
       - if: matrix.part == 'anom'
         uses: actions/cache/restore@v4
         with: { path: work_anom, key: "anomday-${{ github.run_id }}", restore-keys: "anomday-" }
       - run: python globe.py ${{ matrix.part }}
+      - if: matrix.part == 'deep'
+        uses: actions/cache/save@v4
+        with: { path: site/deep, key: "deep-${{ github.run_id }}-${{ github.run_attempt }}" }
       - if: matrix.part == 'anom'
         uses: actions/cache/save@v4
         with: { path: work_anom, key: "anomday-${{ github.run_id }}-${{ github.run_attempt }}" }
