@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ["globe.py", "carry.py", ".github/workflows/globe.yml"]
+    paths: ["globe.py", "ice.py", "carry.py", "test/**", ".github/workflows/globe.yml"]
 permissions:
   contents: read
   pages: write
@@ -20,7 +20,7 @@ jobs:
     continue-on-error: true
     strategy:
       fail-fast: false
-      matrix: { part: [weather, past, air, sea, deep, anom, ecmwf, gdps, ukmo] }
+      matrix: { part: [weather, ice, past, air, sea, deep, anom, ecmwf, gdps, ukmo] }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -35,7 +35,16 @@ jobs:
       - if: matrix.part == 'anom'
         uses: actions/cache/restore@v4
         with: { path: work_anom, key: "anomday-${{ github.run_id }}", restore-keys: "anomday-" }
-      - run: python globe.py ${{ matrix.part }}
+      - if: matrix.part == 'ice'      # the measured ice, the years, the height of the sea and the warming (ice.py): made once and kept here
+        uses: actions/cache/restore@v4
+        with: { path: "site/ice\nwork_level", key: "icemaps-${{ github.run_id }}", restore-keys: "icemaps-" }
+      - if: matrix.part == 'ice'
+        run: pip install -q tifffile && python ice.py days level warm years
+      - if: matrix.part == 'ice'
+        uses: actions/cache/save@v4
+        with: { path: "site/ice\nwork_level", key: "icemaps-${{ github.run_id }}-${{ github.run_attempt }}" }
+      - if: matrix.part != 'ice'
+        run: python globe.py ${{ matrix.part }}
       - if: matrix.part == 'deep'
         uses: actions/cache/save@v4
         with: { path: site/deep, key: "deep-${{ github.run_id }}-${{ github.run_attempt }}" }
@@ -57,6 +66,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with: { path: site, merge-multiple: true, pattern: "globe-*" }
       - run: python carry.py
+      - run: cp -r test site/      # the test page of the new globe, not on the website
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with: { path: site, name: "github-pages-${{ github.run_attempt }}" }      # a name of its own, so a failed publish can be run again

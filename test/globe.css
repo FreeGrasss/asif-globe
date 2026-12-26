@@ -1,0 +1,10 @@
+/* only what the globe has more than the weather map of the website (style.css) */
+.test main { padding-top: 0; } .test .night { margin-top: 0; padding-top: 1.2rem; min-height: 100vh; }
+.gl-ice { font-size: .9rem; font-weight: 600; opacity: .95; } .gl-ice:empty { display: none; }
+.gl-yr { display: grid; gap: .5rem; margin: .1rem 0 .3rem; } .gl-yr[hidden] { display: none; }
+.gl-two { display: flex; align-items: center; gap: .6rem; } .gl-two[hidden] { display: none; } .gl-two select { flex: 1; font: inherit; font-size: .88rem; color: #e6eff5; background: rgba(120, 165, 195, .16); border: 0; border-radius: 8px; padding: .35rem .5rem; } .gl-two option { color: #13293d; }
+#moving [data-do=two] { font-weight: 600; }
+.gl-split { position: absolute; top: 0; bottom: 0; width: 44px; margin-left: -22px; cursor: ew-resize; touch-action: none; z-index: 2; } .gl-split[hidden] { display: none; }
+.gl-split::before { content: ""; position: absolute; left: 21px; top: 0; bottom: 0; width: 2px; background: #fff; box-shadow: 0 0 6px rgba(5, 15, 26, .8); }
+.gl-split i { position: absolute; left: 3px; top: 50%; width: 38px; height: 38px; margin-top: -19px; border-radius: 50%; background: #fff; box-shadow: 0 1px 8px rgba(5, 15, 26, .7); } .gl-split i::after { content: "◂ ▸"; position: absolute; inset: 0; display: grid; place-items: center; font: 700 .82rem system-ui; color: #0e2233; }
+.gl-split b { position: absolute; top: 14%; white-space: nowrap; font-size: .95rem; line-height: 1.3; color: #fff; text-shadow: 0 1px 5px #050f1a, 0 0 2px #050f1a; pointer-events: none; } .gl-split b:nth-of-type(1) { right: 34px; text-align: right; } .gl-split b:nth-of-type(2) { left: 34px; }
