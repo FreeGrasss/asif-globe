@@ -31,5 +31,5 @@ for part, file, hours in PARTS:
             (site / file).parent.mkdir(parents=True, exist_ok=True); (site / file).write_text(json.dumps(old)); print("carried over", part, "from", base); break
         except Exception as e:
             print(f"{part} is not at {base}: {e!r}")
-(site / "index.html").write_text("<!DOCTYPE html><meta charset='utf-8'><title>The numbers for the globe</title><p>The numbers behind <a href='https://freegrasss.github.io/asif-charts-demo/globe.html'>the globe of ASIF Charts</a>.</p>")
+(site / "index.html").write_text("<!DOCTYPE html><meta charset='utf-8'><title>The numbers for the globe</title><p>The numbers behind <a href='https://asif-charts.github.io/globe.html'>the globe of ASIF Charts</a>.</p>")
 print(f"the whole site: {sum(f.stat().st_size for f in site.rglob('*') if f.is_file()) / 1e6:.0f} MB (GitHub allows 1000), parts:", [p for p, f, _ in PARTS if (site / f).exists()])
