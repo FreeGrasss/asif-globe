@@ -26,7 +26,13 @@ def part(story, n, out, most=0):
         here = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "test")                # the words and the code of this repository, also when the website does not have them yet
         for n9 in ("story.js", "globe.js", "globe.css"): g.route(f"**/asif-globe/test/{n9}*", lambda r, n9=n9: r.fulfill(path=os.path.join(here, n9), headers={"Access-Control-Allow-Origin": "*"}))
         if os.environ.get("SERVE"): exec(open(os.environ["SERVE"]).read(), {"g": g})
-        g.goto(PAGE); g.wait_for_function("!!window.asifStory", timeout=120000); g.add_style_tag(content=LOOK); g.evaluate("k => { asifStory.open(k); }", story); g.wait_for_function("asifStory.lines().length > 0", timeout=60000)
+        
+        for go in range(4):                                                                            # twenty machines ask at the same moment, so one of them sometimes has to wait
+            try: g.goto(PAGE, wait_until="domcontentloaded", timeout=90000); g.wait_for_function("!!window.asifStory", timeout=120000); break
+            except Exception as e:
+                print("again", repr(e)[:90], flush=True); g.wait_for_timeout(8000 + 5000 * go + 1500 * n)
+        else: raise SystemExit("the page does not open")
+        g.add_style_tag(content=LOOK); g.evaluate("k => { asifStory.open(k); }", story); g.wait_for_function("asifStory.lines().length > 0", timeout=60000)
         g.wait_for_timeout(25000 if not os.environ.get("SERVE") else 6000)                               # all the years are fetched
         L = [q["n"] for q in g.evaluate("asifStory.lines().map(s => ({ n: s.n }))")]; first = L.index(n); assert n <= max(L); g.evaluate("filmClock()"); g.wait_for_timeout(1200)
         g.evaluate(f"asifStory.tell({max(0, first - 1)}); asifStory.go(false)")
