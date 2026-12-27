@@ -1,0 +1,2 @@
+The film "We broke the weather" (first try, night of 27 December 2026). fetch.py gets the moisture maps and the CO2 series (run it in the test lane); the rest comes from ice/ and anom/ of this site and from the charts of the website.
+gcc -O3 -march=native -ffast-math -fopenmp -shared -fPIC globe.c -o g.so -lm ; python3 broke_the_weather.py s 12 45 (stills) or r 0 4020 out.mp4 (the film). The folders at the top of the script are those of the chat where it was made.
