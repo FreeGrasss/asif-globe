@@ -1,0 +1,61 @@
+"""The stories of the globe (test/story.js) as films to download (Freegrass, 27 December 2026: "when a story ends, people should see a button; download this story").
+The page is not filmed while it plays: its clock is moved one picture at a time, so the film is smooth however slow the machine is (the same way as tools/film/elnino.py in asif-charts.github.io).
+  python story.py part <story> <chapter> <out.mp4> [most]     one chapter, from the live website
+  python story.py join <story> <folder> <out.mp4>             title, chapters and the end
+Workflow "Films of the stories". The words that only make sense on the website have a version for the film ("film" beside "x" in story.js)"""
+import glob, os, subprocess, sys, datetime
+from playwright.sync_api import sync_playwright
+W, H, S, FPS = 1280, 720, 1.5, 30      # 1920 x 1080, with letters that can be read at the back of a classroom
+PAGE = os.environ.get("PAGE", "https://asif-charts.github.io/earth.html")
+ARGS = ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist", "--force-color-profile=srgb"]
+CLOCK = """localStorage.setItem('asif-units', 'metric'); localStorage.setItem('asif-full-hint', '[".gl-stage",".hy-stage",".rd-stage"]'); window.asifFilm = 1; window.filmClock = () => { let now = performance.now(), wait = []; const own = new WeakMap(); window.requestAnimationFrame = f => wait.push(f);
+  window.filmStep = ms => { now += ms; const q = wait; wait = []; q.forEach(f => f(now)); for (const a of document.getAnimations()) { a.pause(); const t = (own.has(a) ? own.get(a) : 0) + ms; own.set(a, t); a.currentTime = Math.min(t, a.effect.getComputedTiming().endTime); } }; };"""
+LOOK = """#moving{transform:none!important} .gl-ahead{display:none!important} .st-x{font-size:1.32rem!important} .gl-stage{position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;max-height:none!important;border-radius:0!important;z-index:9999!important} .gl-stage,.gl-stage *{font-family:Inter,system-ui,sans-serif!important}
+ .st-bar,.st-top button,.st-next,.gl-compass,.gl-say,.full-hint,.to-top,.back-top,#top,.us-ask,.gl-split i,.st-spot{display:none!important} .st-box{bottom:1.4rem!important} .st-src{padding-bottom:.35rem}"""
+TITLES = {"arctic": ("The story of the Arctic", "What happened to the ice since 1979, and why", "The ice: NSIDC and the University of Bremen. The age of the ice: NSIDC. The warming: NASA GISTEMP."),
+          "panama": ("The cold water that didn’t come", "Panama, 2025", "The sea: NOAA Coral Reef Watch. The wind: NOAA GFS. The wind and the fish of 2025: O’Dea, Sellers and others, PNAS, 2025 and 2026."),
+          "methane": ("The gas you can’t see", "Methane, and why Antarctica knows its story best", "The map: NASA GEOS-CF. The ice core: EPICA Dome C, Loulergue and others, 2008. The air of now: NOAA.")}
+CARD = """<style>body{margin:0;width:1920px;height:1080px;display:flex;flex-direction:column;justify-content:center;align-items:center;background:radial-gradient(120%% 90%% at 50%% 20%%,#17415f,#0a1b2b 70%%);color:#eef5f9;font-family:Inter,system-ui,sans-serif;text-align:center}
+ h1{font-size:112px;letter-spacing:-.03em;margin:0 0 26px;font-weight:700;max-width:1700px;line-height:1.08}p{font-size:42px;margin:0 0 14px;color:#bcd3e0;max-width:1500px;line-height:1.45}small{font-size:30px;color:#8fb0c4;line-height:1.6;margin-top:54px;max-width:1500px}</style>%s"""
+
+
+def part(story, n, out, most=0):
+    with sync_playwright() as p:
+        b = p.chromium.launch(executable_path="/usr/bin/google-chrome", args=ARGS); g = b.new_context(viewport={"width": W, "height": H}, device_scale_factor=S).new_page(); bad = []; g.on("pageerror", lambda e: bad.append(str(e))); g.add_init_script(CLOCK)
+        g.route("**/*goatcounter*/**", lambda r: r.abort()); g.route("**gc.zgo.at/**", lambda r: r.abort())      # this is not a visitor
+        here = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "test")                # the words and the code of this repository, also when the website does not have them yet
+        for n9 in ("story.js", "globe.js", "globe.css"): g.route(f"**/asif-globe/test/{n9}*", lambda r, n9=n9: r.fulfill(path=os.path.join(here, n9), headers={"Access-Control-Allow-Origin": "*"}))
+        if os.environ.get("SERVE"): exec(open(os.environ["SERVE"]).read(), {"g": g})
+        g.goto(PAGE); g.wait_for_function("!!window.asifStory", timeout=120000); g.add_style_tag(content=LOOK); g.evaluate("k => { asifStory.open(k); }", story); g.wait_for_function("asifStory.lines().length > 0", timeout=60000)
+        g.wait_for_timeout(25000 if not os.environ.get("SERVE") else 6000)                               # all the years are fetched
+        L = [q["n"] for q in g.evaluate("asifStory.lines().map(s => ({ n: s.n }))")]; first = L.index(n); assert n <= max(L); g.evaluate("filmClock()"); g.wait_for_timeout(1200)
+        g.evaluate(f"asifStory.tell({max(0, first - 1)}); asifStory.go(false)")
+        for _ in range(90): g.evaluate("filmStep(60)"); g.wait_for_timeout(30)                         # the camera comes from the chapter before
+        g.evaluate(f"asifStory.tell({first}); asifStory.go(true)"); g.wait_for_timeout(2500)
+        f = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "image2pipe", "-c:v", "mjpeg", "-r", str(FPS), "-i", "-", "-c:v", "libx264", "-preset", "medium", "-crf", "20", "-pix_fmt", "yuv420p", "-r", str(FPS), out], stdin=subprocess.PIPE); k = 0
+        while True:
+            g.evaluate(f"filmStep({1000 / FPS})"); at = g.evaluate("asifStory.at()")
+            if at[0] != n or not at[2] or (most and k >= most): break
+            f.stdin.write(g.screenshot(type="jpeg", quality=94)); k += 1
+            if k % 150 == 0: print(k, at, flush=True)
+        if n == max(L):                                                                                # the last sentence stays a moment
+            q = g.screenshot(type="jpeg", quality=94); [f.stdin.write(q) for _ in range(30)]
+        f.stdin.close(); f.wait(); print(f"{story} {n}: {k} pictures, {k / FPS:.0f} s, errors {bad}"); assert not bad and k > 20; b.close()
+
+
+def join(story, folder, out):
+    t, sub, src = TITLES[story]; day = f"{datetime.date.today():%B %Y}"
+    with sync_playwright() as p:
+        b = p.chromium.launch(executable_path="/usr/bin/google-chrome", args=ARGS); g = b.new_page(viewport={"width": 1920, "height": 1080})
+        for name, text, s in (("00title", f"<h1>{t}</h1><p>{sub}</p><p style='margin-top:46px;color:#fff'>A film by FreeGrass</p><small style='margin-top:20px'>asif-charts.github.io · {day}</small>", 4.5), ("99end", f"<h1>Thank you for watching</h1><p>More stories, and the newest maps:<br>asif-charts.github.io/stories.html</p><small>{src}<br>Teachers can show this film as often as they like.<br>Made with the help of AI, for the Arctic Sea Ice Forum.</small>", 8)):
+            g.set_content(CARD % text); g.wait_for_timeout(500); g.screenshot(path=f"{folder}/{name}.png"); subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-framerate", str(FPS), "-i", f"{folder}/{name}.png", "-vf", f"loop=-1:1,trim=duration={s}", "-c:v", "libx264", "-crf", "20", "-pix_fmt", "yuv420p", "-r", str(FPS), f"{folder}/{name}.mp4"], check=True)
+        b.close()
+    parts = sorted(glob.glob(f"{folder}/*.mp4")); length = [float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", x], capture_output=True, text=True).stdout) for x in parts]; print(parts, length)
+    steps, at, was = [], 0, "[0:v]"
+    for i in range(1, len(parts)): at += length[i - 1] - .5; steps.append(f"{was}[{i}:v]xfade=transition=fade:duration=0.5:offset={at:.3f}[v{i}]"); was = f"[v{i}]"
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", *sum((["-i", x] for x in parts), []), "-filter_complex", ";".join(steps), "-map", was, "-c:v", "libx264", "-preset", "slow", "-crf", "23", "-pix_fmt", "yuv420p", "-movflags", "+faststart", "-metadata", f"title={t}", "-metadata", "comment=asif-charts.github.io", out], check=True)
+
+
+if __name__ == "__main__":
+    if sys.argv[1] == "part": part(sys.argv[2], int(sys.argv[3]), sys.argv[4], int(sys.argv[5]) if len(sys.argv) > 5 else 0)
+    else: join(*sys.argv[2:5])

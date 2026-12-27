@@ -1,0 +1,47 @@
+name: Films of the stories (every month, or by hand)
+# The stories of the globe as films, for the button "Download this story" (tools/film/story.py). The films are with the releases (tag "films"): no room of the website and none of its traffic.
+# A new story: its chapters in the list below, its title in story.py, and "film" in ALL in test/story.js when the file is there. After a change in the words: start it again for that story.
+on:
+  workflow_dispatch:
+    inputs:
+      story: { description: "Which story (arctic, panama, methane), or all", default: "all" }
+  schedule:
+    - cron: '41 3 17 * *'          # the maps of now and the numbers of today
+permissions: { contents: write }
+concurrency: { group: films, cancel-in-progress: true }
+jobs:
+  list:
+    runs-on: ubuntu-latest
+    outputs: { parts: "${{ steps.l.outputs.parts }}", stories: "${{ steps.l.outputs.stories }}" }
+    steps:
+      - id: l
+        run: |
+          python3 - "${{ inputs.story || 'all' }}" >> "$GITHUB_OUTPUT" <<'E'
+          import json, sys
+          N = {"arctic": 8, "panama": 7, "methane": 5}; K = [k for k in N if sys.argv[1] in (k, "all")]
+          print("parts=" + json.dumps([{"s": k, "n": n} for k in K for n in range(N[k])])); print("stories=" + json.dumps(K))
+          E
+  part:
+    needs: list
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy: { fail-fast: false, matrix: { p: "${{ fromJson(needs.list.outputs.parts) }}" } }
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q playwright && sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-inter >/dev/null; mkdir out; python tools/film/story.py part ${{ matrix.p.s }} ${{ matrix.p.n }} out/1${{ matrix.p.n }}.mp4
+      - uses: actions/upload-artifact@v4
+        with: { name: "${{ matrix.p.s }}-${{ matrix.p.n }}", path: out, retention-days: 3 }
+  join:
+    needs: [list, part]
+    runs-on: ubuntu-latest
+    strategy: { fail-fast: false, max-parallel: 1, matrix: { s: "${{ fromJson(needs.list.outputs.stories) }}" } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: parts, merge-multiple: true, pattern: "${{ matrix.s }}-*" }
+      - env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          pip install -q playwright && sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-inter >/dev/null
+          f=ASIF_story_${{ matrix.s }}.mp4; python tools/film/story.py join ${{ matrix.s }} parts $f; ls -la $f
+          gh release view films >/dev/null 2>&1 || gh release create films --title "Films" --notes "The stories of the globe as films. Teachers can show them as often as they like. https://asif-charts.github.io/stories.html" --latest=false
+          gh release upload films $f --clobber

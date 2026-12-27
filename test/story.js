@@ -9,7 +9,7 @@
     const nsidc = "NSIDC Sea Ice Index", aged = "NSIDC, sea ice age (Tschudi and others)";
     return [
       { c: "The white lid", s: [
-        { x: "This is the Earth, today. You can turn it whenever you like: the story waits for you, and ▶ goes on.", k: "ice", cam: [-30, 38, .62], fly: 2.5 },
+        { x: "This is the Earth, today. You can turn it whenever you like: the story waits for you, and ▶ goes on.", film: "This is the Earth. Let's go and look at the ice.", k: "ice", cam: [-30, 38, .62], fly: 2.5 },
         { x: "Let's go to the top. The Arctic is an ocean, with ice floating on it. This ice was measured by satellite.", k: "ice", cam: ARCTIC, fly: 4.5, src: "University of Bremen" },
         { x: "White ice sends most of the sunlight back into space. Dark water takes most of it in. So this lid helps to keep the Earth cool.", k: "ice", cam: CLOSE, fly: 7 }] },
       { c: "Winter and summer", s: [
@@ -23,7 +23,7 @@
         ...(L[0] > B[0] + 2 ? [{ x: "It has not gone lower since then. But it never came back to where it was either.", k: "years", set: "low", y: [B[0], L[0]], cam: CLOSE, long: 7.5, src: nsidc }] : [])] },
       { c: "Then and now", s: [
         { x: `This is the ice of ${F[0]} again, on the day with the least.`, k: "years", set: "low", two: [F[0], L[0]], cut: [.985, .985], cam: CLOSE, long: 5.5, src: nsidc },      // first the whole of then, and only then the line (a reader found the split picture hard to follow, 27 December 2026)
-        { x: `Now watch the line. It wipes ${F[0]} away, and what stays is ${L[0]}. You can move the line yourself too.`, k: "years", set: "low", two: [F[0], L[0]], cut: [.985, .015], cam: CLOSE, long: 10, src: nsidc },
+        { x: `Now watch the line. It wipes ${F[0]} away, and what stays is ${L[0]}. You can move the line yourself too.`, film: `Now watch the line. It wipes ${F[0]} away, and what stays is ${L[0]}.`, k: "years", set: "low", two: [F[0], L[0]], cut: [.985, .015], cam: CLOSE, long: 10, src: nsidc },
         { x: `One year can be good or bad luck, so take ten. The first ten summers: ${n1(a)} million km² on average. The last ten: ${n1(b)}. That is ${Math.round((1 - b / a) * 100)}% less.`, k: "years", set: "low", two: [F[0], L[0]], cut: [.015, .985, .015], cam: CLOSE, src: nsidc + ", our own average" },
         { x: `What is gone is about as large as ${({ 8: "eight", 9: "nine", 10: "ten", 11: "eleven", 12: "twelve", 13: "thirteen" })[uk] || uk} times the United Kingdom.`, k: "years", set: "low", two: [F[0], L[0]], cut: [.015, .5], cam: CLOSE, src: nsidc }] },
       ...(O && P ? [{ c: "The old ice", s: [
@@ -39,7 +39,7 @@
         { x: "It works the other way too. Every tonne that we don't make keeps about three square metres of ice in place.", k: "years", set: "low", y: L[0], cam: ARCTIC, fly: 4, src: "After Notz and Stroeve, 2016" }] },
       { c: "Today", s: [
         ...(now ? [{ x: now.x, k: "ice", cam: ARCTIC, src: now.src }] : []),
-        { x: "This map is new again tomorrow. It's yours now: turn it, look for yourself, or let me tell you another story.", k: "ice", cam: ARCTIC, src: "University of Bremen" }] }];
+        { x: "This map is new again tomorrow. It's yours now: turn it, look for yourself, or let me tell you another story.", film: "The map is new again tomorrow. Look for yourself, on asif-charts.github.io.", k: "ice", cam: ARCTIC, src: "University of Bremen" }] }];
   };
   const today = async home => { try { const j = await (await fetch(home + "charts/records/records.json", { cache: "no-cache" })).json(), s = j.regions.find(q => q.key === "arctic").series.find(q => q.key === "JAXA extent"), r = s.last_rank, n = s.years + 1, d = new Date(s.last_date + "T12:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC" }), nth = v => v + (v % 100 > 10 && v % 100 < 14 ? "th" : ["th", "st", "nd", "rd"][v % 10] || "th");
     return { x: `And this is now. On ${d} there was ${n1(s.last_value)} million km² of ice: ${r === 1 ? "the least" : r <= n / 2 ? `the ${nth(r)} lowest` : `number ${r} from below, of ${n} years,`} for that date since ${s.first_year}.`, src: "JAXA" }; } catch (e) { return null; } };
@@ -50,7 +50,7 @@
     const PAN = [-79.6, 8.2, 7.2], SEA = [-80.2, 7.6, 5.4], FAR = [-80, 12, 2.1], crw = "NOAA Coral Reef Watch", first = "O'Dea and others, 2025, doi 10.1073/pnas.2512056122", next = "Sellers and others, 2026, doi 10.1073/pnas.2633722123";
     return [
       { c: "The narrow land", s: [
-        { x: "This is Panama: a thin strip of land between two oceans. The moving lines are the wind of right now.", k: "wind", cam: FAR, fly: 4.5, air: 1, city: 1, src: "NOAA GFS" },
+        { x: "This is Panama: a thin strip of land between two oceans. The moving lines are the wind of right now.", film: "This is Panama: a thin strip of land between two oceans. The moving lines are the wind.", k: "wind", cam: FAR, fly: 4.5, air: 1, city: 1, src: "NOAA GFS" },
         { x: "From January to April the wind often blows from the Caribbean right across the land. It pushes the warm water on the other side out to sea.", k: "wind", cam: SEA, fly: 4, air: 1, src: first }] },
       { c: "Cold water comes up", s: [
         { x: `And then cold water comes up from below. Here is a normal season, month by month. The Gulf of Panama goes from ${T(dec[3])} in December to ${T(low[3])} in ${low[1].split(",")[0]}.`, k: "gulf", set: "normal", y: [0, low[0]], cam: PAN, fly: 3, long: 11, src: crw + ", our mean of 1986 to 2024" },
@@ -62,7 +62,7 @@
         { x: "Then came 2025. And the cold water stayed away.", k: "gulf", set: "years", y: [2024, 2025], cam: PAN, long: 6.5, src: crw },
         { x: `${T(of(2025)[3])} in February and March. Normal is ${T(normal)}. It was the warmest of all ${Y.length} years, ${gap.toFixed(1)} ${U?.us ? "°F" : "°C"} above the second.`, k: "gulf", set: "years", y: 2025, cam: PAN, src: crw + ", our own mean of the gulf" },
         { x: "This is a normal year, with the cold water in the gulf.", k: "gulf", set: "pair", two: [0, 2025], cut: [.985, .985], cam: PAN, long: 5, src: crw },
-        { x: "Now watch the line. It wipes the normal year away, and what stays is 2025. You can move the line yourself too.", k: "gulf", set: "pair", two: [0, 2025], cut: [.985, .015, .5], cam: PAN, long: 11, src: crw },
+        { x: "Now watch the line. It wipes the normal year away, and what stays is 2025. You can move the line yourself too.", film: "Now watch the line. It wipes the normal year away, and what stays is 2025.", k: "gulf", set: "pair", two: [0, 2025], cut: [.985, .015, .5], cam: PAN, long: 11, src: crw },
         { x: "The wind had let it down. When it blew, it was as strong as ever. But it came 74% less often.", k: "gulf", set: "years", y: 2025, cam: SEA, fly: 3, src: first }] },
       { c: "What it did", s: [
         { x: "Without the cold water there was much less food in the sea. In February the plankton grew 64% less than normal.", k: "gulf", set: "years", y: 2025, cam: SEA, src: next },
@@ -74,7 +74,7 @@
         { x: `In 2026 the cold water came back, to ${T(of(2026)[3])}. What broke in one year worked again in the next.`, k: "gulf", set: "years", y: [2025, 2026], cam: PAN, fly: 3, long: 8, src: crw },
         { x: "Now a strong El Niño is under way, and nobody can say what the season of 2027 will bring. It starts in January.", k: "wind", cam: SEA, fly: 3, air: 1, src: next },
         { x: "The scientists in Panama follow it live, on upwelling.odealab.com. Go and have a look with them.", k: "wind", cam: FAR, fly: 5, air: 1, src: "Gulf of Panama Watch, O'Dea Lab" },
-        { x: "And that El Niño? It is a story of its own, and a big one. Shall we go there?", k: "wind", cam: [-140, 4, .9], fly: 5, air: 1 }] }];
+        { x: "And that El Niño? It is a story of its own, and a big one. Shall we go there?", film: "And that El Niño? It has a film of its own, on asif-charts.github.io.", k: "wind", cam: [-140, 4, .9], fly: 5, air: 1 }] }];
   };
 
   // Methane (Freegrass, 27 December 2026: "I just saw that there's no methane in Antarctica"). The ice core: stories/methane/ice.json, every sample of EPICA Dome C; the air of now: NOAA, the file of our own page
@@ -100,7 +100,7 @@
       { c: "The good news", s: [
         { x: "But it doesn't stay. After about twelve years most of it is gone from the air. CO₂ stays for centuries.", k: "ch4", cam: [-20, 30, .8], fly: 5, src: "IPCC, Sixth Assessment Report, 2021" },
         { x: `So who closes the leaks now, sees it work in his own life. Oil, gas and coal alone could save up to ${D(.1)} by 2050. With tools that we already have.`, k: "ch4", cam: [-85, 38, 1.1], fly: 4.5, src: "United Nations, Methane: from super pollutant to climate solution" },
-        { x: "This map is new every day. Turn it and look for the red places yourself, or let me tell you another story.", k: "ch4", cam: [20, 25, .7], fly: 4.5, src: cf }] }];
+        { x: "This map is new every day. Turn it and look for the red places yourself, or let me tell you another story.", film: "The map is new every day. Look for the red places yourself, on asif-charts.github.io.", k: "ch4", cam: [20, 25, .7], fly: 4.5, src: cf }] }];
   };
 
   // Any town (Freegrass, 27 December 2026: "tell me a story about Bamako", "tell me a story about this place"): the weather there now, and every year since 1880 in NASA's map of the warming. Calculated from the numbers of that place, no AI at run time.
@@ -150,7 +150,7 @@
     const go = v => { run = v; $(".anim-play").textContent = v ? "❚❚" : "▶"; $(".anim-play").setAttribute("aria-label", v ? "Pause" : "Play"); if (v && i === line.length - 1 && el >= words(line[i])) tell(0); };
     const close = () => { if (!box) return; stage.classList.remove("telling"); root.classList.remove("telling"); box.remove(); box = null; M.lift(null); share(null); M.mark(null); PIN = null; M.years("today"); M.choose("ice"); M.at(M.now()); M.set({ ...was, play: true }); spots.forEach(q => { q.e.hidden = false; }); };
     const share = v => { try { const u = new URL(location.href); v ? u.searchParams.set("story", v) : u.searchParams.delete("story"); history.replaceState(history.state, "", u); } catch (e) { } };
-    let busy = false; const open = async (key, o) => { const id = o ? "town" + o.name + o.la : key; if (busy || box && told === id) return; if (box) close(); const S9 = o ? { pre: [["warm"]], next: ["own", "arctic", "methane"] } : ALL[key] || ALL.arctic; let now = null; if (key === "arctic") { ready ??= today(M.home); now = await ready; if (box) return; } let T9 = null; if (o) { busy = true; stage.classList.add("st-wait"); try { T9 = await town(M, o); } catch (e) { return; } finally { busy = false; stage.classList.remove("st-wait"); } M.mark(o); } told = id; share(o ? o.link || `${o.name}${o.code ? "," + o.code : ""}`.toLowerCase() : key); if (!T9) try { busy = true; T9 = await S9.make(M, now); } catch (e) { told = ""; share(null); return; } finally { busy = false; } if (box) return; C = T9; line = C.flatMap((c, n) => c.s.map(s => ({ ...s, n, c: c.c }))); was = M.marks();
+    let busy = false; const open = async (key, o) => { const id = o ? "town" + o.name + o.la : key; if (busy || box && told === id) return; if (box) close(); const S9 = o ? { pre: [["warm"]], next: ["own", "arctic", "methane"] } : ALL[key] || ALL.arctic; let now = null; if (key === "arctic") { ready ??= today(M.home); now = await ready; if (box) return; } let T9 = null; if (o) { busy = true; stage.classList.add("st-wait"); try { T9 = await town(M, o); } catch (e) { return; } finally { busy = false; stage.classList.remove("st-wait"); } M.mark(o); } told = id; share(o ? o.link || `${o.name}${o.code ? "," + o.code : ""}`.toLowerCase() : key); if (!T9) try { busy = true; T9 = await S9.make(M, now); } catch (e) { told = ""; share(null); return; } finally { busy = false; } if (box) return; C = T9; line = C.flatMap((c, n) => c.s.map(s => ({ ...s, x: window.asifFilm && s.film || s.x, n, c: c.c }))); was = M.marks();
       for (const [k, set] of S9.pre) M.list(k, set).forEach((q, j) => setTimeout(() => fetch(M.file(k, q)).catch(() => { }), 40 * j + (k === "age" ? 2500 : 0)));      // so that the years can run without waiting
       box = document.createElement("div"); box.className = "st-box"; box.innerHTML = `<div class="st-top"><b class="st-c"></b><button data-st="close" aria-label="Close the story" title="Close the story">✕</button></div><canvas class="st-bars" hidden aria-hidden="true"></canvas><p class="st-x" aria-live="polite"></p><small class="st-src"></small><div class="st-next" hidden>${S9.next.map(k => k === "nino" ? `<a href="${M.home}enso.html#how">▶ The story of El Niño</a>` : k === "own" ? `<button data-go="own">${o ? "Another town" : "Your own town"}</button>` : ALL[k].need.every(q => has[q]) ? `<button data-go="${k}">▶ ${ALL[k].name}</button>` : "").join("")}</div><div class="st-bar"><button class="anim-play" data-st="play">❚❚</button><button data-st="back" aria-label="Back" title="Back">‹</button><div class="st-ch">${C.map((c, n) => `<button data-ch="${n}" title="${c.c}" aria-label="${c.c}"><i></i></button>`).join("")}</div><button data-st="next" aria-label="Next" title="Next">›</button></div>`;
       box.addEventListener("click", e => { e.stopPropagation(); const b = e.target.closest("button"); if (!b) return; if (b.dataset.go) { if (b.dataset.go === "own") { close(); root.querySelector("[data-do=find]")?.click(); } else open(b.dataset.go); return; } if (b.dataset.ch) { tell(line.findIndex(s => s.n === +b.dataset.ch), 1); go(true); } else ({ close, play: () => go(!run), next: () => { if (i < line.length - 1) tell(i + 1, 1); }, back: () => tell(el > 2.5 ? i : i - 1, 1) })[b.dataset.st](); }); for (const n of ["dblclick", "pointerdown", "wheel"]) box.addEventListener(n, e => e.stopPropagation());
@@ -164,7 +164,7 @@
     // ?story=bamako, or paris,us when there are more of them
     const byName = async q => { try { const [n, c] = q.split(","), w = M.bare(n), Q = (await M.places()).filter(p => /^[A-Z]{2}$/.test(p.c) && (!c || p.c === c.trim().toUpperCase())), L = [Q.find(p => p.b === w) || Q.find(p => p.more.some(m => M.bare(m) === w)) || Q.find(p => w.length > 3 && p.b.startsWith(w))]; if (L[0]) { const o = M.make(L[0].n, L[0].lo, L[0].la); o.land = M.land(L[0].c); o.code = L[0].c; open("town", o); } } catch (e) { } };
     if (new URLSearchParams(location.search).has("town")) { stage.scrollIntoView({ block: "center" }); root.querySelector("[data-do=find]")?.click(); }
-    const ask = new URLSearchParams(location.search).get("story"); if (mine.some(q => q[0] === ask)) open(ask); else if (ask) byName(ask); window.asifStory = { open, close, town: o => open("town", o), tell: k => tell(k, 1), go, lines: () => line };
+    const ask = new URLSearchParams(location.search).get("story"); if (mine.some(q => q[0] === ask)) open(ask); else if (ask) byName(ask); window.asifStory = { open, close, town: o => open("town", o), tell: k => tell(k, 1), go, lines: () => line, at: () => [line[i]?.n, i, run, el] };
   };
   if (window.asifMap) start(); else addEventListener("asif-map", start, { once: true });
 })();
