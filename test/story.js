@@ -9,8 +9,8 @@
     const nsidc = "NSIDC Sea Ice Index", aged = "NSIDC, sea ice age (Tschudi and others)";
     return [
       { c: "The white lid", s: [
-        { x: "This is the Earth, today. Let's go to the top.", k: "ice", cam: [-30, 38, .62], fly: 2.5 },
-        { x: "The Arctic is an ocean, with ice floating on it. The ice you see here was measured by satellite.", k: "ice", cam: ARCTIC, fly: 4.5, src: "University of Bremen" },
+        { x: "This is the Earth, today. You can turn it whenever you like: the story waits for you, and ▶ goes on.", k: "ice", cam: [-30, 38, .62], fly: 2.5 },
+        { x: "Let's go to the top. The Arctic is an ocean, with ice floating on it. This ice was measured by satellite.", k: "ice", cam: ARCTIC, fly: 4.5, src: "University of Bremen" },
         { x: "White ice sends most of the sunlight back into space. Dark water takes most of it in. So this lid helps to keep the Earth cool.", k: "ice", cam: CLOSE, fly: 7 }] },
       { c: "Winter and summer", s: [
         { x: `In March, when the winter ends, there is the most ice. In ${H[0]}: ${n1(H[3])} million km².`, k: "years", set: "high", y: H[0], cam: ARCTIC, fly: 2.5, src: nsidc },
@@ -22,7 +22,7 @@
         { x: `${B[0]}: the least ice ever measured. ${n1(B[3])} million km².`, k: "years", set: "low", y: [mid, B[0]], cam: CLOSE, src: nsidc },
         ...(L[0] > B[0] + 2 ? [{ x: "It has not gone lower since then. But it never came back to where it was either.", k: "years", set: "low", y: [B[0], L[0]], cam: CLOSE, long: 7.5, src: nsidc }] : [])] },
       { c: "Then and now", s: [
-        { x: `${F[0]} on the left, ${L[0]} on the right. Each on the day with the least ice.`, k: "years", set: "low", two: [F[0], L[0]], cut: [.97, .5], cam: CLOSE, src: nsidc },
+        { x: `${F[0]} on the left, ${L[0]} on the right. Each on the day with the least ice. Grab the line and move it yourself.`, k: "years", set: "low", two: [F[0], L[0]], cut: [.97, .5], cam: CLOSE, src: nsidc },
         { x: `One year can be good or bad luck, so take ten. The first ten summers: ${n1(a)} million km² on average. The last ten: ${n1(b)}. That is ${Math.round((1 - b / a) * 100)}% less.`, k: "years", set: "low", two: [F[0], L[0]], cut: [.5, .16, .84, .5], cam: CLOSE, src: nsidc + ", our own average" },
         { x: `What is gone is about as large as ${({ 8: "eight", 9: "nine", 10: "ten", 11: "eleven", 12: "twelve", 13: "thirteen" })[uk] || uk} times the United Kingdom.`, k: "years", set: "low", two: [F[0], L[0]], cut: [.5, .3, .5], cam: CLOSE, src: nsidc }] },
       ...(O && P ? [{ c: "The old ice", s: [
@@ -61,11 +61,11 @@
       box.addEventListener("click", e => { e.stopPropagation(); const b = e.target.closest("button"); if (!b) return; if (b.dataset.ch) { tell(line.findIndex(s => s.n === +b.dataset.ch), 1); go(true); } else ({ close, play: () => go(!run), next: () => { if (i < line.length - 1) tell(i + 1, 1); }, back: () => tell(el > 2.5 ? i : i - 1, 1) })[b.dataset.st](); }); for (const n of ["dblclick", "pointerdown", "wheel"]) box.addEventListener(n, e => e.stopPropagation());
       stage.prepend(box); stage.classList.add("telling"); root.classList.add("telling"); spot.hidden = true; run = true; const up = () => box && M.lift(box.offsetHeight + (innerWidth < 640 ? 8 : 16)); up(); new ResizeObserver(up).observe(box); tell(0); go(true); if (stage.getBoundingClientRect().top < 0 || stage.getBoundingClientRect().bottom > innerHeight) stage.scrollIntoView({ block: "center" }); };
     // touching the globe or the line between two years stops the story; ▶ goes on, and brings you back to where it was
-    stage.addEventListener("pointerdown", e => { if (box && run && !box.contains(e.target)) { go(false); held = true; } }, true); let held = false;
+    stage.addEventListener("pointerdown", e => { if (box && run && !box.contains(e.target)) { go(false); held = true; $(".st-src").textContent = "The story waits. Look around, and press ▶ to go on."; } }, true); let held = false;
     // one click on the globe goes on again; the map itself must not start to play a map of years
     addEventListener("keydown", e => { if (!box || e.ctrlKey || e.altKey || e.metaKey || e.target.matches?.("input, select, textarea")) return; if (e.key === "ArrowRight") { e.preventDefault(); if (i < line.length - 1) tell(i + 1, 1); } if (e.key === "ArrowLeft") { e.preventDefault(); tell(el > 2.5 ? i : i - 1, 1); } if (e.key === "Escape" && !document.fullscreenElement) close(); });
     const frame = T => { requestAnimationFrame(frame); const dt = Math.min(.1, (T - last) / 1000 || 0); last = T; if (!box) { const b = root.querySelector(".gl-low"), [x, y, z] = M.where(0, 90); const see = z > .15 && x > 20 && y > 20 && x < stage.clientWidth - 20 && y < stage.clientHeight - (b?.offsetHeight || 0) - 30; spot.style.visibility = see ? "" : "hidden"; if (see) spot.style.transform = `translate(${x}px, ${y}px)`; return; }
-      if (!run) { return; } if (held) { held = false; const c = line[i].cam; if (c) M.slow(c, 1.4); } const b = stage.getBoundingClientRect(); if (b.bottom < 60 || b.top > innerHeight - 60) return go(false); el += dt; place(); const p = box.querySelectorAll("[data-ch] i")[line[i].n], mates = line.filter(s => s.n === line[i].n), all = mates.reduce((q, s) => q + words(s), 0), done = mates.slice(0, mates.indexOf(line[i])).reduce((q, s) => q + words(s), 0); p.style.width = `${Math.min(100, (done + el) / all * 100)}%`; if (el >= words(line[i])) { if (i < line.length - 1) tell(i + 1); else go(false); } }; requestAnimationFrame(frame);
+      if (!run) { return; } if (held) { held = false; const c = line[i].cam; if (c) M.slow(c, 1.4); $(".st-src").textContent = line[i].src ? "Source: " + line[i].src : ""; } const b = stage.getBoundingClientRect(); if (b.bottom < 60 || b.top > innerHeight - 60) return go(false); el += dt; place(); const p = box.querySelectorAll("[data-ch] i")[line[i].n], mates = line.filter(s => s.n === line[i].n), all = mates.reduce((q, s) => q + words(s), 0), done = mates.slice(0, mates.indexOf(line[i])).reduce((q, s) => q + words(s), 0); p.style.width = `${Math.min(100, (done + el) / all * 100)}%`; if (el >= words(line[i])) { if (i < line.length - 1) tell(i + 1); else go(false); } }; requestAnimationFrame(frame);
     btn.onclick = spot.onclick = e => { e.stopPropagation(); open(); }; if (new URLSearchParams(location.search).get("story") === "arctic") open(); window.asifStory = { open, close, tell: k => tell(k, 1), go, lines: () => line };
   };
   if (window.asifMap) start(); else addEventListener("asif-map", start, { once: true });
