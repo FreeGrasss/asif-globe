@@ -39,7 +39,7 @@ jobs:
         uses: actions/cache/restore@v4
         with: { path: "site/ice\nwork_level", key: "icemaps-${{ github.run_id }}", restore-keys: "icemaps-" }
       - if: matrix.part == 'ice'
-        run: pip install -q tifffile && python ice.py days drift level warm years
+        run: pip install -q tifffile && python ice.py days drift level warm years sat fires
       - if: matrix.part == 'ice'
         uses: actions/cache/save@v4
         with: { path: "site/ice\nwork_level", key: "icemaps-${{ github.run_id }}-${{ github.run_attempt }}" }
@@ -66,7 +66,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with: { path: site, merge-multiple: true, pattern: "globe-*" }
       - run: python carry.py
-      - run: cp -r test site/      # the test page of the new globe, not on the website
+      - run: mkdir -p site/ice/age && cp age/* site/ice/age/ ; cp -r test site/      # the test page of the new globe, not on the website
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with: { path: site, name: "github-pages-${{ github.run_attempt }}" }      # a name of its own, so a failed publish can be run again
