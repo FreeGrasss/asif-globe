@@ -160,13 +160,16 @@ def warm():
     text = fetch("https://data.giss.nasa.gov/gistemp/tabledata_v4/GLB.Ts+dSST.csv").decode()
     for r in csv.reader(io.StringIO(text)):
         if r and r[0].isdigit(): m = [float(v) for v in r[1:13] if v.strip() and "*" not in v]; tab[int(r[0])] = (float(r[13]) if "*" not in r[13] else round(sum(m) / len(m), 2), len(m))
+    B = []                                                            # all years of one place together, for the story of a town (story.js): a file for every band of two degrees, a row a year, 180 cells: (degrees + 12) / 24 * 65535 in red and green, blue 255 where there are measurements
     for Y in range(1880, int(y.max()) + 1):
         q = a[y == Y]; n = np.isfinite(q).sum(0); k = tab.get(Y)
         if not k or k[1] < 3: continue
         need = max(2, round(k[1] * .6)); bad = n < need
         with np.errstate(all="ignore"): m = np.where(bad, 0, np.nansum(q, 0) / np.maximum(n, 1))
+        k16 = np.clip(np.round((m + 12) / 24 * 65535), 0, 65535).astype(np.uint16); B.append(np.dstack([k16 >> 8, k16 & 255, np.where(bad, 0, 255)]).astype(np.uint8))
         m = full(m, bad); Image.fromarray(np.dstack([np.clip(np.round((m + 6) / 12 * 255), 0, 255), np.where(bad, 0, 255), m * 0]).astype(np.uint8)).save(L / f"{Y}w.webp", lossless=True, method=6); F.append([Y, str(Y), k[0], k[1]])
-    state(warm={"frames": F, "r": [-6, 6, 1]}); print("warming", len(F), F[0], F[-2:], a.shape, flush=True)
+    B = np.stack(B); [Image.fromarray(B[:, j]).save(L / f"b{j}.webp", lossless=True, method=6) for j in range(90)]
+    state(warm={"frames": F, "r": [-6, 6, 1], "bands": 90}); print("warming", len(F), F[0], F[-2:], a.shape, flush=True)
 
 def sat():
     """The thickness as satellites measure it: CryoSat-2, Sentinel-3 and SMOS, made by AWI for ESA (CS2SMOS v300; free with the source named), a week a file, from the middle of October to the middle of April only.

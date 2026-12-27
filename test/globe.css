@@ -23,3 +23,7 @@
 @media (max-width: 640px) { .st-spot span { display: none; } .st-box { bottom: .5rem; width: calc(100% - 1rem); padding: .55rem .7rem .4rem; } .st-x { font-size: 1rem; min-height: 5.5em; } .st-spot span { font-size: .8rem; } }
 .st-row { display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem; margin: .2rem 0 .8rem; } .st-row:empty { display: none; }
 @media (max-width: 640px) { .gl-split b { top: 6.6rem; font-size: .84rem; } }
+.telling .gl-yr { display: none; }
+#moving .gl-tale { display: block; width: 100%; margin-top: .55rem; padding: .5rem .7rem; border: 0; border-radius: 9px; background: #ff7a3d; color: #0b1c2b; font: 700 .84rem Inter, system-ui, sans-serif; cursor: pointer; } #moving .gl-tale:hover { background: #ff9563; }
+#moving .st-box .st-bars { position: static; display: block; width: min(600px, 100%); height: 84px; margin: .25rem auto .3rem; background: none; } #moving .st-box .st-bars[hidden] { display: none; } .st-wait { cursor: progress; }
+@media (max-width: 640px) { #moving .st-box .st-bars { height: 62px; } }
