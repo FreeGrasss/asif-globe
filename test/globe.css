@@ -8,3 +8,5 @@
 .gl-split::before { content: ""; position: absolute; left: 21px; top: 0; bottom: 0; width: 2px; background: #fff; box-shadow: 0 0 6px rgba(5, 15, 26, .8); }
 .gl-split i { position: absolute; left: 3px; top: 50%; width: 38px; height: 38px; margin-top: -19px; border-radius: 50%; background: #fff; box-shadow: 0 1px 8px rgba(5, 15, 26, .7); } .gl-split i::after { content: "◂ ▸"; position: absolute; inset: 0; display: grid; place-items: center; font: 700 .82rem system-ui; color: #0e2233; }
 .gl-split b { position: absolute; top: 14%; white-space: nowrap; font-size: .95rem; line-height: 1.3; color: #fff; text-shadow: 0 1px 5px #050f1a, 0 0 2px #050f1a; pointer-events: none; } .gl-split b:nth-of-type(1) { right: 34px; text-align: right; } .gl-split b:nth-of-type(2) { left: 34px; }
+/* the title is often over white ice here */
+.gl-stage .gl-head { background: rgba(5, 15, 26, .62); border-radius: 11px; padding: .45rem .8rem .5rem; left: .7rem; top: .7rem; } .gl-split b { background: rgba(5, 15, 26, .62); border-radius: 9px; padding: .3rem .6rem; }
