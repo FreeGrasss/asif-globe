@@ -49,3 +49,6 @@ a.st-start { text-decoration: none; }
 .st-top .st-share { right: auto; left: .5rem; opacity: .65; } .st-top .st-share:hover { opacity: 1; } .st-share svg { display: block; margin: auto; } .filming9 .st-share { visibility: hidden; }
 .st-road { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; background: none; }      /* the roads of the ships in a story */
 .roading .gl-head { opacity: 0; transition: opacity .5s; pointer-events: none; }
+.gl-tales .off { visibility: hidden; } .gl-tales[aria-pressed=false] .off { visibility: visible; } #moving .gl-low .gl-tales[aria-pressed=false] { opacity: .45; } #moving .gl-low .gl-tales { background: rgba(255, 255, 255, .13); color: #fff; }
+.st-spot:not(.named):not(:hover):not(:focus-visible) span { display: none; } .st-spot:not(.named) i { transform: scale(.72); } .st-spot:hover { z-index: 5; }
+@media (max-width: 960px) { #moving .gl-low .gl-tales { margin-left: auto; } #moving .gl-low .gl-tales + .gl-take { margin-left: 0; } } @media (max-width: 480px) { #moving .gl-low .gl-take { width: 1.7rem; min-width: 0; padding: 0; } }
