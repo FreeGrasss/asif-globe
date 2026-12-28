@@ -65,3 +65,6 @@ a.st-start { text-decoration: none; }
 #moving .tale-card.low .st-pic, .tale-card.low p:not(.all p) { display: none; } #moving .tale-card.film.low { display: block; } .tale-card.film.low[hidden] { display: none !important; } .tale-card.low:not(.film):not(.all) .st-txt p:first-child { display: block; } .tale-card.low .st-txt { max-height: 1.45em; } .tale-card.low.all .st-txt { max-height: 7rem; } .tale-card.low.all p { display: block !important; }
 /* with and without us: what you are looking at */
 .gl-two9 { position: absolute; z-index: 3; width: max-content; max-width: calc(100% - 2rem); left: 50%; bottom: 5.4rem; transform: translateX(-50%); padding: .5rem 1rem; border-radius: 999px; background: rgba(5, 15, 26, .82); color: #e6eff5; font-size: .95rem; text-align: center; pointer-events: none; } .gl-two9[hidden], .telling .gl-two9 { display: none; } .gl-two9 b { color: #ffb48f; } @media (max-width: 640px) { .gl-two9 { width: calc(100% - 3rem); max-width: none; bottom: 9.2rem; font-size: .86rem; border-radius: 14px; } }
+
+/* a story in a small, low window: the compass stood on the title (28 December 2026) */
+@media (max-width: 640px) and (max-height: 600px) { .telling .gl-compass { display: none; } }
