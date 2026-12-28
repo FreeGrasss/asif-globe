@@ -18,7 +18,7 @@ jobs:
         run: |
           python3 - "${{ inputs.story || 'all' }}" >> "$GITHUB_OUTPUT" <<'E'
           import json, sys
-          N = {"arctic": 8, "panama": 7, "methane": 5, "greenland": 5, "bering": 7, "barents": 6}; K = [k for k in N if sys.argv[1] in (k, "all")]
+          N = {"arctic": 8, "panama": 7, "methane": 5, "greenland": 5, "bering": 7, "barents": 7}; K = [k for k in N if sys.argv[1] in (k, "all")]
           print("parts=" + json.dumps([{"s": k, "n": n} for k in K for n in range(N[k])])); print("stories=" + json.dumps(K))
           E
   part:

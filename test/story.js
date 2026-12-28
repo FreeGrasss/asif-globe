@@ -141,14 +141,14 @@
         { x: S("Here Asia and America almost touch. On one side Russia, on the other side Alaska. Between them: 85 kilometres of water."), k: "ice", cam: GAP, fly: 5, pin: ["Bering Strait", -168.9, 65.8, 1], src: "Woodgate, University of Washington" },
         { x: S("And it is only about 50 metres deep. Put the cathedral of Antwerp in it, and more than half of the tower sticks out."), k: "ice", cam: GAP, pin: ["Bering Strait", -168.9, 65.8, 1], src: "The tower is 123 metres high" }] },
       { c: "The only door", s: [
-        { x: "This is the only door between the Pacific and the Arctic Ocean. The moving lines are the currents of today.", k: "cur", cam: NORTH, fly: 3.5, src: "NOAA RTOFS" },
-        { x: "On average about a million cubic metres of water go north every second. That is nearly as much as all the rivers of the world together.", k: "cur", cam: NORTH, src: "Woodgate, 2018, doi 10.1016/j.pocean.2017.12.007 · Rivers: Dai and Trenberth, 2002" }] },
+        { x: "This is the only door between the Pacific and the Arctic Ocean. The moving lines are the currents of today.", k: "cur", air: 1, cam: NORTH, fly: 3.5, src: "NOAA RTOFS" },
+        { x: "On average about a million cubic metres of water go north every second. That is nearly as much as all the rivers of the world together.", k: "cur", air: 1, cam: NORTH, src: "Woodgate, 2018, doi 10.1016/j.pocean.2017.12.007 · Rivers: Dai and Trenberth, 2002" }] },
       { c: "It was land", s: [
         { x: "In the last ice age so much water was locked up in ice that the sea stood much lower. All this was dry land then.", k: "ice", cam: SEA, fly: 3.5, src: "Farmer and others, 2023, doi 10.1073/pnas.2206742119" },
         { x: "Mammoths and horses lived here, and people came from Asia to America. About 11,000 to 13,000 years ago the sea came back.", k: "ice", cam: SEA, src: "University of California, Santa Cruz, 2022" }] },
       { c: "More water, and warmer", s: [
-        { x: S("Since 1990 instruments on the sea floor measure what goes through. In thirty years it became about 30% more water, and almost 1 °C warmer."), k: "sst", cam: NORTH, fly: 3, src: moor + ", 1991 to 2021" },
-        { x: "That heat goes to the ice. In 2007 it was enough to melt a third of all the ice that disappeared that summer.", k: "sst", cam: [-168, 70, 2.4, 0], fly: 4, src: "Woodgate and others, 2010, doi 10.1029/2009GL041621" }] },
+        { x: S("Since 1990 instruments on the sea floor measure what goes through. In thirty years it became about 30% more water, and almost 1 °C warmer."), k: "sst", air: 1, cam: NORTH, fly: 3, src: moor + ", 1991 to 2021" },
+        { x: "That heat goes to the ice. In 2007 it was enough to melt a third of all the ice that disappeared that summer.", k: "sst", air: 1, cam: [-168, 70, 2.4, 0], fly: 4, src: "Woodgate and others, 2010, doi 10.1029/2009GL041621" }] },
       { c: "The winter without ice", s: [
         { x: "South of the strait the sea freezes every winter. This is March, year after year. Some years a lot, some years less.", k: "bering", set: "march", y: [Y[0][0], 2017], cam: SEA, fly: 3, long: 13, draw: bars(Y[0][0], 2017), src: sea2 },
         { x: `And then came 2018. ${n2(A[3])} million km², not even half of what was normal. The winter ice almost stayed away.`, k: "bering", set: "march", y: [2017, 2018], cam: SEA, draw: bars(2018, 2018), src: sea2 },
@@ -161,24 +161,29 @@
         { x: "On the other side of the Arctic the Atlantic comes in too. And there the ice did not come back. Shall I tell you that story?", film: "On the other side of the Arctic the Atlantic comes in too. That is another story, on asif-charts.github.io.", k: "ice", cam: [-45, 84, 1.05], fly: 6 }] }];
   };
   const barents = M => {
-    const Y = M.list("barents", "march"), L = Y.at(-1), F = Y[0], a = mean(Y.slice(0, 10).map(q => q[3])), b = mean(Y.slice(-10).map(q => q[3])), S = t => window.asifUnits?.us ? window.asifUnits.say(t, "") : t, SEA = [38, 75, 2.9], WIDE = [30, 72, 1.8], EAST = [100, 81, 2], arthun = "Årthun and others, 2012, doi 10.1175/JCLI-D-11-00466.1", bars = (p, q) => marches(Y, upto(Y, M));
+    const Y = M.list("barents", "march"), L = Y.at(-1), F = Y[0], a = mean(Y.slice(0, 10).map(q => q[3])), b = mean(Y.slice(-10).map(q => q[3])), S = t => window.asifUnits?.us ? window.asifUnits.say(t, "") : t, SEA = [38, 75, 2.9], WIDE = [30, 72, 1.8], EAST = [100, 81, 2], COAST = [12, 70, 3.4], ROUND2 = [70, 82, 1.9], rtofs = "Currents: NOAA RTOFS, a model", two = "Two ways in: Lien and others, 2013, doi 10.1038/ncomms2505", arthun = "Årthun and others, 2012, doi 10.1175/JCLI-D-11-00466.1", bars = (p, q) => marches(Y, upto(Y, M));
     return [
       { c: "The warm neighbour", s: [
-        { x: "This is the Barents Sea, north of Norway and Russia. Here the Atlantic Ocean comes into the Arctic.", k: "sst", cam: WIDE, fly: 5, src: "Water temperature: NOAA RTOFS" },
-        { x: "Murmansk lies further north than Iceland, and still its harbour doesn't freeze shut in winter. That is how warm this water is.", k: "sst", cam: SEA, fly: 4, pin: ["Murmansk", 33.08, 68.97, 1] }] },
+        { x: "This is the Barents Sea, north of Norway and Russia. Here the Atlantic Ocean comes into the Arctic. The colours are how warm the water is, and the moving lines are the water itself.", k: "sst", air: 1, cam: WIDE, fly: 5, src: "Water temperature and currents of today: NOAA RTOFS" },
+        { x: "Murmansk lies further north than Iceland, and still its harbour doesn't freeze shut in winter. That is how warm this water is.", k: "sst", air: 1, cam: SEA, fly: 4, pin: ["Murmansk", 33.08, 68.97, 1] }] },
+      { c: "Follow the water", s: [
+        { x: "This is how fast the sea runs, today. The water comes up along the coast of Norway, in whirls and streams, day and night.", k: "cur", air: 1, cam: COAST, fly: 4, long: 9.5, src: rtofs },
+        { x: "In the north it splits. One part turns right, into the Barents Sea. The other part goes on, past Svalbard, into the Arctic Ocean.", k: "cur", air: 1, cam: [22, 75, 3], fly: 4.5, long: 10, src: rtofs + " · " + two }] },
       { c: "The ice in March", s: [
         { x: `March, the end of the winter, is when there is the most ice. This is March ${F[0]}: ${n2(F[3])} million km² in this sea.`, k: "barents", set: "march", y: F[0], cam: SEA, fly: 3, draw: bars(F[0], F[0]), src: sea2 },
         { x: "Now watch every March since then. It goes up and down, but look at where it goes.", k: "barents", set: "march", y: [F[0], L[0]], cam: SEA, long: 16, draw: bars(F[0], L[0]), src: sea2 },
         { x: `The first ten: ${n2(a)} million km² on average. The last ten: ${n2(b)}. That is ${Math.round((1 - b / a) * 100)}% less, in the middle of the cold.`.replace("in the middle of the cold", "at the end of the winter"), k: "barents", set: "march", y: L[0], cam: SEA, draw: bars(L[0], L[0]), src: sea2 + ", our own average" }] },
       { c: "It is the water", s: [
-        { x: "Here it is above all the water that decides how far the ice comes. More Atlantic water came in, and it was warmer. So the ice drew back.", k: "sst", cam: SEA, fly: 2.5, src: arthun },
-        { x: "Scientists have a word for it: Atlantification. A piece of the Arctic is turning into the Atlantic.", k: "sst", cam: WIDE, fly: 4, src: "Polyakov and others, 2017, doi 10.1126/science.aai8204" }] },
+        { x: "Here it is above all the water that decides how far the ice comes. More Atlantic water came in, and it was warmer. So the ice drew back.", k: "sst", air: 1, cam: SEA, fly: 2.5, src: arthun },
+        { x: "Scientists have a word for it: Atlantification. A piece of the Arctic is turning into the Atlantic.", k: "sst", air: 1, cam: WIDE, fly: 4, src: "Polyakov and others, 2017, doi 10.1126/science.aai8204" }] },
       { c: "The lid", s: [
-        { x: "Further on the warm water dives under the ice. There is enough heat in it to melt all the sea ice of the Arctic three to four times.", k: "ice", cam: EAST, fly: 6, src: "Carmack and others, 2015, doi 10.1175/BAMS-D-13-00177.1" },
+        { x: "Further on the warm water dives under the ice. So let's dive too. This is the sea 400 metres down, in the dark.", k: "cur400", air: 1, cam: ROUND2, fly: 5, long: 9, src: "Currents at 400 metres: NOAA RTOFS" },
+        { x: "The bright streams run along the edge of the deep ocean. That is how the Atlantic water goes round the Arctic, past Siberia, for thousands of kilometres.", k: "cur400", air: 1, cam: [100, 82, 2.3], fly: 7, long: 11, src: "Currents at 400 metres: NOAA RTOFS, a model · Pnyushkov and others, 2015, doi 10.1016/j.dsr.2015.03.001" },
+        { x: "Above it lies the ice. And in that water is enough heat to melt all the sea ice of the Arctic three to four times.", k: "ice", cam: EAST, fly: 4, src: "Carmack and others, 2015, doi 10.1175/BAMS-D-13-00177.1" },
         { x: "But a lid of cold, fresher water lies on top of it and keeps the heat down. And north of Siberia that lid is getting weaker.", k: "ice", cam: EAST, src: "Polyakov and others, 2020, doi 10.1175/JCLI-D-19-0976.1" },
         { x: "The extra heat that comes up there can cut the growth of the ice in winter by more than half. In the dark, when it should recover.", k: "ice", cam: EAST, src: "Polyakov and others, 2020, measured from 2007 to 2018" }] },
       { c: "The fish know it already", s: [
-        { x: "Cod and haddock moved north with the warm water. The real Arctic fish had to move away, to the edge of the deep ocean.", k: "sst", cam: SEA, fly: 5, src: "Fossheim and others, 2015, doi 10.1038/nclimate2647" }] },
+        { x: "Cod and haddock moved north with the warm water. The real Arctic fish had to move away, to the edge of the deep ocean.", k: "sst", air: 1, cam: SEA, fly: 5, src: "Fossheim and others, 2015, doi 10.1038/nclimate2647" }] },
       { c: "What nobody knows", s: [
         { x: "How fast will it go? The climate models don't agree, and nobody can give you a year. That is why people keep measuring there.", k: "ice", cam: [10, 82, 1.4], fly: 5, src: "Muilwijk and others, 2023, doi 10.1175/JCLI-D-22-0349.1" },
         { x: "The Atlantic comes in on this side, the Pacific on the other. Shall I tell you another story?", film: "The Atlantic comes in on this side, the Pacific on the other. More stories on asif-charts.github.io.", k: "ice", cam: [-45, 84, 1.05], fly: 5 }] }];
@@ -212,8 +217,8 @@
   // all stories: the words, where the glowing point is, what the globe must have for it, and which maps to fetch at the start
   const ALL = { arctic: { name: "The story of the Arctic", at: [0, 90], need: ["years", "ice", "warm"], make: arctic, film: 1, pre: [["years", "low"], ["age", "march"]], next: ["methane", "panama", "nino"] }, panama: { name: "The cold water that didn't come", at: [-79.3, 8.4], need: ["gulf"], make: panama, film: 0, pre: [["gulf", "normal"], ["gulf", "years"], ["gulf", "pair"]], next: ["nino", "arctic", "methane"] },
     greenland: { name: "The island that gets lighter", at: [-41, 72], need: ["green", "ice"], make: greenland, film: 0, pre: [["green", "years"]], next: ["arctic", "panama", "methane"] },
-    bering: { name: "The door to the Pacific", at: [-169, 65.8], need: ["bering", "ice"], make: bering, film: 0, pre: [["bering", "march"]], next: ["barents", "arctic", "greenland"] },
-    barents: { name: "The Atlantic comes in", at: [38, 75], need: ["barents", "ice"], make: barents, film: 0, pre: [["barents", "march"]], next: ["bering", "arctic", "greenland"] },
+    bering: { name: "The door to the Pacific", at: [-169, 65.8], need: ["bering", "ice", "sea"], make: bering, film: 0, pre: [["bering", "march"]], next: ["barents", "arctic", "greenland"] },
+    barents: { name: "The Atlantic comes in", at: [38, 75], need: ["barents", "ice", "sea", "deep"], make: barents, film: 0, pre: [["barents", "march"]], next: ["bering", "arctic", "greenland"] },
     methane: { name: "The gas you can't see", at: [123.35, -75.1], need: ["air"], make: methane, film: 1, pre: [], next: ["arctic", "panama", "nino"] } };
 
   // every year of a place as a bar, up to the year on the map
