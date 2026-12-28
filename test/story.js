@@ -262,7 +262,7 @@
 
   // The dial of the IPCC (28 December 2026; Freegrass: "of course I meant the IPCC site"): stories/dial, from tools/dial_maps.py, the numbers of the IPCC's own atlas. Look every October at the new Emissions Gap Report and every June at the Indicators of Global Climate Change: the numbers in NOW, THERE and BACK
   const dial = M => {
-    const U = window.asifUnits, Q = M.book("dial").regions, D = (v, n = 1) => `${(U?.us ? v * 1.8 : v).toFixed(n).replace(/\.0$/, "")} ${U?.us ? "°F" : "°C"}`, at = (k, g) => Q[k][Math.round(g * 10) - 10], NOW = 1.4, THERE = 2.8, BACK = [1.7, 1.8];
+    const U = window.asifUnits, Q = M.book("dial").regions, D = (v, n = 1) => `${(U?.us ? v * 1.8 : v).toFixed(n).replace(/\.0$/, "")}\u00a0${U?.us ? "°F" : "°C"}`, at = (k, g) => Q[k][Math.round(g * 10) - 10], NOW = 1.4, THERE = 2.8, BACK = [1.7, 1.8];
     const EARTH = [-20, 25, .95], EUROPE = [12, 46, 1.9, 0], TOP = [0, 84, 1.25], ipcc = "IPCC, Sixth Assessment Report, 2021", map = "Map: Atlas of the IPCC, 2021, middle of the climate models", igcc = "Forster and others, 2026, doi 10.5194/essd-18-3889-2026", unep = "United Nations, Emissions Gap Report, October 2026";
     const COL = [[1, "#fbe6bd"], [1.5, "#facb80"], [2, "#f4a658"], [3, "#e4692f"], [4, "#c22c2a"]];
     // the dial itself, in the box: one to four degrees, with what we have now and where today's policies lead
@@ -299,7 +299,7 @@
 
   // The world without us (28 December 2026): how the IPCC knows that it is people. stories/without, from tools/without_maps.py: twelve climate models, each with everything and with only the sun and the volcanoes. The measured line: the Indicators of Global Climate Change. GAS, HIDE: the same source, the mean of 2016 to 2025 (look every June)
   const without = M => {
-    const B = M.book("without"), U = window.asifUnits, us = U?.us, D = (v, n = 1) => `${v < 0 ? "−" : ""}${Math.abs(us ? v * 1.8 : v).toFixed(n)} ${us ? "°F" : "°C"}`, L = B.maps.at(-1), F = B.maps[0][0], E = L[0], ten = B.seen.filter(q => q[0] > 2009 && q[0] < 2020).map(q => q[1]), seen = mean(ten), each = Object.values(B.each), w = each.map(q => q[0]), o = each.map(q => q[1]), many = { 10: "ten", 11: "eleven", 12: "twelve", 13: "thirteen" }[each.length] || each.length, GAS = 1.5, HIDE = .3;
+    const B = M.book("without"), U = window.asifUnits, us = U?.us, D = (v, n = 1) => `${v < 0 ? "−" : ""}${Math.abs(us ? v * 1.8 : v).toFixed(n)}\u00a0${us ? "°F" : "°C"}`, L = B.maps.at(-1), F = B.maps[0][0], E = L[0], ten = B.seen.filter(q => q[0] > 2009 && q[0] < 2020).map(q => q[1]), seen = mean(ten), each = Object.values(B.each), w = each.map(q => q[0]), o = each.map(q => q[1]), many = { 10: "ten", 11: "eleven", 12: "twelve", 13: "thirteen" }[each.length] || each.length, GAS = 1.5, HIDE = .3;
     const EARTH = [-25, 30, .95], TOP = [-45, 62, 1], ASIA = [100, 28, .95], PIN = [120.35, 15.14], cmip = `Map: CMIP6, ${each.length} climate models, ten years at a time, against 1850 to 1900`, igcc = "Forster and others, 2026, doi 10.5194/essd-18-3889-2026", ipcc = "IPCC, Sixth Assessment Report, 2021";
     // the two lines of the models, and the dots of the thermometers
     const draw = cv => { const W = cv.clientWidth, H = cv.clientHeight, d = Math.min(2, devicePixelRatio || 1); if (!W) return; if (cv.width !== Math.round(W * d)) { cv.width = Math.round(W * d); cv.height = Math.round(H * d); } const x = cv.getContext("2d"), end = F + M.at() / 24 + 5, X = y => 4 + (W - 8) * (y - 1850) / 176, Y = v => 5 + (H - 20) * (1.6 - v) / 2.1; x.setTransform(d, 0, 0, d, 0, 0); x.clearRect(0, 0, W, H); const Q = B.year.filter(q => q[0] <= end);
@@ -429,10 +429,10 @@
     barents: { name: "The Atlantic comes in", at: [38, 75], need: ["barents", "ice", "sea", "deep"], make: barents, film: 1, pre: [["barents", "march"]], next: ["bering", "arctic", "greenland"] },
     antarctic: { name: "The ice that turned", at: [0, -76], need: ["years", "ice"], make: antarctic, film: 1, pre: [["years", "low", "s"], ["years", "high", "s"]], next: ["arctic", "methane", "greenland"] },
     cold: { name: "The place that stayed cold", at: [-30, 55], need: ["warm", "sea"], make: cold, film: 1, pre: [["warm"]], next: ["barents", "greenland", "arctic"] },
-    fram: { name: "The ship that let itself freeze in", at: [130, 79], need: ["ice", "age"], make: fram, film: 0, pre: [["age", "march"]], next: ["arctic", "barents", "bering"] },
-    larsen: { name: "Thirty-five days", at: [-60.5, -65.5], need: ["larsen", "ice"], make: larsen, film: 0, pre: [["larsen", "days"]], next: ["antarctic", "greenland", "arctic"] },
+    fram: { name: "The ship that let itself freeze in", at: [130, 79], need: ["ice", "age"], make: fram, film: 1, pre: [["age", "march"]], next: ["arctic", "barents", "bering"] },
+    larsen: { name: "Thirty-five days", at: [-60.5, -65.5], need: ["larsen", "ice"], make: larsen, film: 1, pre: [["larsen", "days"]], next: ["antarctic", "greenland", "arctic"] },
     without: { name: "The world without us", at: [120.35, 15.14], need: ["without", "warm", "ice", "air"], make: without, film: 0, pre: [["without", "ten"], ["warm"]], next: ["dial", "arctic", "methane"] },
-    dial: { name: "The dial", at: [-150, 5], need: ["dial", "warm", "ice"], make: dial, film: 0, pre: [["dial", "turn"], ["warm"]], next: ["arctic", "cold", "greenland"] },
+    dial: { name: "The dial", at: [-150, 5], need: ["dial", "warm", "ice"], make: dial, film: 1, pre: [["dial", "turn"], ["warm"]], next: ["arctic", "cold", "greenland"] },
     methane: { name: "The gas you can't see", at: [123.35, -75.1], need: ["air"], make: methane, film: 1, pre: [], next: ["arctic", "panama", "nino"] } };
 
   // every year of a place as a bar, up to the year on the map
