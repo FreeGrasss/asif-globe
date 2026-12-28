@@ -431,7 +431,7 @@
     cold: { name: "The place that stayed cold", at: [-30, 55], need: ["warm", "sea"], make: cold, film: 1, pre: [["warm"]], next: ["barents", "greenland", "arctic"] },
     fram: { name: "The ship that let itself freeze in", at: [130, 79], need: ["ice", "age"], make: fram, film: 1, pre: [["age", "march"]], next: ["arctic", "barents", "bering"] },
     larsen: { name: "Thirty-five days", at: [-60.5, -65.5], need: ["larsen", "ice"], make: larsen, film: 1, pre: [["larsen", "days"]], next: ["antarctic", "greenland", "arctic"] },
-    without: { name: "The world without us", at: [120.35, 15.14], need: ["without", "warm", "ice", "air"], make: without, film: 0, pre: [["without", "ten"], ["warm"]], next: ["dial", "arctic", "methane"] },
+    without: { name: "The world without us", at: [120.35, 15.14], need: ["without", "warm", "ice", "air"], make: without, film: 1, pre: [["without", "ten"], ["warm"]], next: ["dial", "arctic", "methane"] },
     dial: { name: "The dial", at: [-150, 5], need: ["dial", "warm", "ice"], make: dial, film: 1, pre: [["dial", "turn"], ["warm"]], next: ["arctic", "cold", "greenland"] },
     methane: { name: "The gas you can't see", at: [123.35, -75.1], need: ["air"], make: methane, film: 1, pre: [], next: ["arctic", "panama", "nino"] } };
 
