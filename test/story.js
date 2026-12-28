@@ -260,6 +260,58 @@
         { x: "So this story has no end yet. But one thing they agree on: the less we warm the Earth, the smaller the risk. Shall I tell you another story?", film: "So this story has no end yet. But one thing they agree on: the less we warm the Earth, the smaller the risk.", k: "sst", air: 1, cam: WIDE, fly: 4, src: "Water temperature and currents of today: NOAA RTOFS" }] }];
   };
 
+  // The land under the sea (28 December 2026; Freegrass: "Bring over the depth of the sea floor too"). The levels are those of stories/floor/floor.json
+  const bed = M => {
+    const U = window.asifUnits, S = t => U?.us ? U.say(t) : t, at = m => M.list("floor", "drain").reduce((p, q) => Math.abs(q[4] - m) < Math.abs(p[4] - m) ? q : p)[0], ICE9 = at(130), MID = at(2500), LOW = at(6000), HERE = [-35, 28, 1.05], NORTH = [3, 54.5, 4.4, 0], etopo = "The floor: NOAA ETOPO 2022", farmer = "Farmer and others, 2023, doi 10.1073/pnas.2206742119", hijma = "Hijma and others, 2025, doi 10.1038/s41586-025-08769-7", noaa = "NOAA Ocean Exploration";
+    const L = (x, y, cam, src, o = {}) => ({ x: S(x), k: "floor", set: "drain", y: Array.isArray(y) ? y : [y, y], cam, src, ...o });
+    return [
+      { c: "Pull the plug", s: [
+        L("This is our home, with the sea made clear as glass. Seven tenths of the Earth lie under it. What do you see when the water goes down?", 0, HERE, etopo, { fly: 4 }),
+        L("First, 130 metres lower. That is no fantasy. About 20,000 years ago, in the last ice age, the sea really stood that low.", [0, ICE9], NORTH, etopo + " · " + farmer, { fly: 5, long: 12 }),
+        L("Where was all that water? On land, as ice, kilometres thick, over Canada and the north of Europe. This map shows only the sea, not that ice.", ICE9, NORTH, farmer)] },
+      { c: "You could walk to England", s: [
+        L("So the North Sea was land. We call it Doggerland. Mammoths lived here, and later people hunted here.", ICE9, [3, 54.8, 6, 0], hijma, { fly: 3.5 }),
+        L("Then the ice melted. From 11,000 to 3,000 years ago the sea rose by some 38 metres, at times more than 1 m in a century. And Doggerland drowned.", [at(60), 0], [3, 54.8, 6, 0], hijma, { long: 13 })] },
+      { c: "The road to America", s: [
+        L("On the other side of the world Asia and America were one. The strait between them is only some 50 metres deep.", ICE9, [-170, 63, 3.1, 0], etopo, { fly: 6, long: 10 }),
+        L("Horses and mammoths grazed there. People may have come to America this way too. Then, 13,000 to 11,000 years ago, the sea closed the road.", [ICE9, 0], [-170, 63, 3.1, 0], farmer, { long: 12 })] },
+      { c: "Deeper", s: [
+        L("Now we go where nobody ever walked. Down, to 2,500 metres. And mountains come up.", [ICE9, MID], HERE, etopo, { fly: 5, long: 14 }),
+        L("It is the longest chain of mountains on Earth: some 65,000 kilometres, through all the oceans. More than nine tenths of it lies under water.", MID, [-30, 5, 1.1], noaa, { fly: 6 }),
+        L("Here the floor of the sea is born. Two plates move apart, 2 to 5 centimetres a year, and lava fills the gap.", MID, [-38, 30, 3.4], noaa, { fly: 4 })] },
+      { c: "Under the ice", s: [
+        L("And this is the Arctic without its ice and without its water. Close to the Pole runs a ridge, with a deep basin on both sides.", MID, [150, 85, 2.7], etopo + ". The Lomonosov Ridge", { fly: 6 }),
+        L("But the edges are shallow: a quarter of the Arctic is less than 100 metres deep. In summer the sun can warm that thin layer of water quickly.", [MID, at(100)], [140, 80, 2.7], etopo + ", our own count north of the Arctic Circle", { fly: 3, long: 12 })] },
+      { c: "The deepest", s: [
+        L("Now 6,000 metres lower. Almost everything is dry. The trenches still hold water, and this one is the deepest: the Mariana Trench, almost 11 kilometres.", [MID, LOW], [143.5, 14, 3.2], etopo, { fly: 6, long: 13 }),
+        L("How well do we know all this? Only 28.7% of the floor has really been measured from ships. The rest is worked out from satellites, and much less sharp.", LOW, HERE, "GEBCO and Seabed 2030, April 2026", { fly: 6 })] },
+      { c: "The water comes back", s: [
+        L("Let us fill it up again. Today the sea is rising once more, and this time we do it ourselves.", [LOW, 0], HERE, "IPCC, Sixth Assessment Report, 2021", { long: 10 }),
+        L("By 2100 it will probably be 0.3 to 1 m higher. That is far less than after the ice age. But this time our cities stand on the coast.", 0, NORTH, "IPCC, Sixth Assessment Report, 2021: 0.28 to 1.01 m, against 1995 to 2014", { fly: 5 })] }];
+  };
+
+  // The Aral Sea (28 December 2026): one clear day of every summer since 2000, stories/aral/ from tools/aral_maps.py. Good news, but only for a corner. The government says the small sea grew by 36% in twenty years; on these pictures it was 2,700 km² in 2004, 3,200 in 2006 and 2,800 in 2026 (measured 28 December 2026), so the story tells that
+  const aral = M => {
+    const U = window.asifUnits, S = t => U?.us ? U.say(t, "") : t, pic = "Picture: NASA, MODIS", eo = "NASA Earth Observatory", ALL9 = [59.9, 45.15, 40, 0], TOP = [60.8, 46.35, 92, 0], L = (x, y, cam, src, o = {}) => ({ x: S(x), k: "aral", set: "days", y, cam, src, ...o });
+    return [
+      { c: "A sea in the desert", s: [
+        { x: "Here, far from every ocean, lay a sea with fish and ships and harbours. It was the fourth largest lake on Earth: the Aral Sea.", k: "wind", air: 1, cam: [60, 45, 2.3, 0], fly: 5, pin: ["Aral Sea", 60, 45, 1], src: eo },
+        L("Two rivers filled it. In the 1960s people began to lead them away, mostly to fields. This is what was left in August 2000.", 2000, ALL9, pic + " · " + eo, { fly: 6, long: 12 })] },
+      { c: "Every summer", s: [
+        L("Now watch. Every picture is one clear day at the end of summer, and every time a year has gone by.", [2000, 2014], ALL9, pic, { long: 19 }),
+        L("In August 2014 the large eastern part was dry. Some years a little water came back. Then that went too.", [2014, 2026], ALL9, pic, { long: 17 }),
+        L("Where the ships sailed is a desert now. What looks white is salt. The wind takes it along, with the dust.", 2026, [59.6, 44.8, 62, 0], pic + " · " + eo, { fly: 4 })] },
+      { c: "But look at the top", s: [
+        L("But did you see the small sea in the north? It is still there. In 2005 Kazakhstan built a dam, 13 kilometres long. Now the water of the river Syr Darya stays in it.", 2026, TOP, pic + " · " + eo, { fly: 5 }),
+        { ...L("This is August 2004, before the dam.", 0, TOP, pic, { long: 5.5 }), y: undefined, two: [2004, 2006], cut: [.985, .985] },
+        { ...L("Now watch the line. After it comes August 2006, one year after the dam. The small sea grew by almost a fifth.", 0, TOP, pic + ", our own measurement on these pictures", { long: 13 }), y: undefined, two: [2004, 2006], cut: [.985, .015, .5] },
+        L("The water became less salt. The fish came back, and the fishermen too. They catch up to 8,000 tonnes a year now.", 2014, TOP, "Government of Kazakhstan, 2026", { fly: 3 })] },
+      { c: "Not safe yet", s: [
+        L("But it isn't safe. In the dry years since 2019 it lost most of what it had won. Kazakhstan now sends it more water, and wants to make the dam higher.", [2014, 2026], TOP, pic + ", our own measurement · Government of Kazakhstan, 2026", { long: 14 }),
+        L("And the south is almost empty. There is no water to fill it.", 2026, ALL9, pic, { fly: 4 }),
+        L("So this is not a happy end. But look at that corner once more. The rest became desert, and this stayed a sea, because people did something.", 2026, TOP, pic, { fly: 5 })] }];
+  };
+
   // The dial of the IPCC (28 December 2026; Freegrass: "of course I meant the IPCC site"): stories/dial, from tools/dial_maps.py, the numbers of the IPCC's own atlas. Look every October at the new Emissions Gap Report and every June at the Indicators of Global Climate Change: the numbers in NOW, THERE and BACK
   const dial = M => {
     const U = window.asifUnits, Q = M.book("dial").regions, D = (v, n = 1) => `${(U?.us ? v * 1.8 : v).toFixed(n).replace(/\.0$/, "")}\u00a0${U?.us ? "°F" : "°C"}`, at = (k, g) => Q[k][Math.round(g * 10) - 10], NOW = 1.4, THERE = 2.8, BACK = [1.7, 1.8];
@@ -433,6 +485,8 @@
     larsen: { name: "Thirty-five days", at: [-60.5, -65.5], need: ["larsen", "ice"], make: larsen, film: 1, pre: [["larsen", "days"]], next: ["antarctic", "greenland", "arctic"] },
     without: { name: "The world without us", at: [120.35, 15.14], need: ["without", "warm", "ice", "air"], make: without, film: 1, pre: [["without", "ten"], ["warm"]], next: ["dial", "arctic", "methane"] },
     dial: { name: "The dial", at: [-150, 5], need: ["dial", "warm", "ice"], make: dial, film: 1, pre: [["dial", "turn"], ["warm"]], next: ["arctic", "cold", "greenland"] },
+    bed: { name: "The land under the sea", at: [2.6, 55.6], need: ["floor"], make: bed, film: 0, pre: [], next: ["bering", "aral", "arctic"] },
+    aral: { name: "The corner that stayed", at: [60, 45], need: ["aral"], make: aral, film: 0, pre: [["aral", "days"]], next: ["bed", "larsen", "panama"] },
     methane: { name: "The gas you can't see", at: [123.35, -75.1], need: ["air"], make: methane, film: 1, pre: [], next: ["arctic", "panama", "nino"] } };
 
   // every year of a place as a bar, up to the year on the map
@@ -449,7 +503,7 @@
       x.fillStyle = "#fff"; F(600, q); L.forEach((l, i) => x.fillText(l, m, Y + (32 + hb + (i + .5) * q * 1.4) * k)); if (src) { x.fillStyle = "#9fb7c8"; F(400, small ? 10.5 : 12); x.fillText(src, m, Y + h - 18 * k, w - 20 * k); } x.fillStyle = "rgba(255,255,255,.9)"; F(600, small ? 11 : 13); x.lineWidth = 3 * k; x.strokeStyle = "rgba(5,15,26,.8)"; x.strokeText("asif-charts.github.io | Made by FreeGrass", W / 2, H - 14 * k); x.fillText("asif-charts.github.io | Made by FreeGrass", W / 2, H - 14 * k); }; return { c, shoot }; };
 
   // the next story: one that this visitor has not seen, in the order of ROUND; when all were seen, simply the next one (Freegrass, 28 December 2026: "We need a next story button")
-  const ROUND = ["arctic", "without", "dial", "fram", "bering", "barents", "cold", "greenland", "antarctic", "larsen", "panama", "nino", "methane"]; const seen = () => { try { return JSON.parse(localStorage.getItem("asif-stories") || "[]"); } catch (e) { return []; } }, saw = k => { try { localStorage.setItem("asif-stories", JSON.stringify([...new Set([...seen(), k])])); } catch (e) { } };
+  const ROUND = ["arctic", "bed", "aral", "without", "dial", "fram", "bering", "barents", "cold", "greenland", "antarctic", "larsen", "panama", "nino", "methane"]; const seen = () => { try { return JSON.parse(localStorage.getItem("asif-stories") || "[]"); } catch (e) { return []; } }, saw = k => { try { localStorage.setItem("asif-stories", JSON.stringify([...new Set([...seen(), k])])); } catch (e) { } };
   const nextOf = (k, can) => { const L = ROUND.filter(q => q !== k && can(q)), i = ROUND.indexOf(k), turn = [...ROUND.slice(i + 1), ...ROUND.slice(0, Math.max(0, i))].filter(q => L.includes(q)), S = seen(); return turn.find(q => !S.includes(q)) || turn[0]; };
 
   const start = async () => {
@@ -463,7 +517,7 @@
     let box = null, C = [], line = [], i = 0, el = 0, run = false, last = 0, was = null, ready = null;
     const sidecv = document.createElement("canvas"); sidecv.className = "st-side"; sidecv.setAttribute("aria-hidden", "true"); stage.append(sidecv); const roadcv = document.createElement("canvas"); roadcv.className = "st-road"; roadcv.setAttribute("aria-hidden", "true"); stage.append(roadcv); let roadOn = false; const road = () => { const s = box && line[i], g = s?.road; if (s?.piece) { roadOn = true; piece(roadcv, M, i && line[i - 1].piece ? 1 : ease(Math.min(1, Math.max(0, el - (s.piece > 1 ? 4.5 : .3)) / 1.2)), s.glow ? .34 * Math.max(0, Math.sin(Math.max(0, Math.min(1, (el - 4.5) / 4.5)) * Math.PI)) : 0); return; } if (!g) { if (roadOn) { roads(roadcv, M, ROADS, null); roadOn = false; } return; } roadOn = true; const u = ease(Math.min(1, el / Math.max(1, words(s) - 2))), u9 = s.long ? Math.min(1, el / Math.max(1, words(s) - 2)) : u; roads(roadcv, M, ROADS, Object.fromEntries(Object.entries(g).map(([k, [a, b]]) => [k, a + (b - a) * u9]))); }; const words = s => s.long || Math.max(s.least || 4.2, 1.9 + s.x.split(/\s+/).length * .34), $ = q => box.querySelector(q);
     const yearAt = (s, y) => { const F = M.list(s.k, s.set), a = F[0][0], b = F.at(-1)[0]; return (Math.max(a, Math.min(b, y)) - a) * 24; }, ease = v => v * v * (3 - 2 * v);
-    const place = () => { const s = line[i], p = Math.min(1, el / (words(s) - 1.2)); if (s.side) { const [a, b] = s.side, u = ease(Math.max(0, Math.min(1, (el - 1.6) / 5))); side(sidecv, a + (b - a) * u, (line.slice(0, i).filter(q => q.side).length * 11 + el) * 1000, box.offsetHeight + (innerWidth < 640 ? 14 : 26)); } if (s.two) { const c = s.cut, u = Math.min(c.length - 1.0001, ease(Math.min(1, el / (words(s) - .8))) * (c.length - 1)), j = Math.floor(u); M.cut(c[j] + (c[j + 1] - c[j]) * ease(u - j)); } else { if (s.cut) { const c = s.cut, u = Math.min(c.length - 1.0001, ease(p) * (c.length - 1)), j = Math.floor(u); M.cut(c.length < 2 ? c[0] : c[j] + (c[j + 1] - c[j]) * ease(u - j)); } if (s.y) { const [a, b] = Array.isArray(s.y) ? s.y : [s.y, s.y]; const A = yearAt(s, a), B = yearAt(s, b); M.at(A + (B - A) * p + (s.k === "warm" || s.k === "gulf" && s.set !== "years" ? 0 : 4)); if (s.bars) bars($(".st-bars"), TOLD, 1880 + (A + (B - A) * p) / 24 + (s.y === 9999 || i && line[i - 1].bars ? 999 : .5)); } if (s.draw) s.draw($(".st-bars"), Math.min(1, el / (words(s) - 2.5))); } };
+    const place = () => { const s = line[i], p = Math.min(1, el / (words(s) - 1.2)); if (s.side) { const [a, b] = s.side, u = ease(Math.max(0, Math.min(1, (el - 1.6) / 5))); side(sidecv, a + (b - a) * u, (line.slice(0, i).filter(q => q.side).length * 11 + el) * 1000, box.offsetHeight + (innerWidth < 640 ? 14 : 26)); } if (s.two) { const c = s.cut, u = Math.min(c.length - 1.0001, ease(Math.min(1, el / (words(s) - .8))) * (c.length - 1)), j = Math.floor(u); M.cut(c[j] + (c[j + 1] - c[j]) * ease(u - j)); } else { if (s.cut) { const c = s.cut, u = Math.min(c.length - 1.0001, ease(p) * (c.length - 1)), j = Math.floor(u); M.cut(c.length < 2 ? c[0] : c[j] + (c[j + 1] - c[j]) * ease(u - j)); } if (s.y) { const [a, b] = Array.isArray(s.y) ? s.y : [s.y, s.y]; const A = yearAt(s, a), B = yearAt(s, b); M.at(A + (B - A) * p + (s.k === "warm" || s.k === "floor" || s.k === "gulf" && s.set !== "years" ? 0 : 4)); if (s.bars) bars($(".st-bars"), TOLD, 1880 + (A + (B - A) * p) / 24 + (s.y === 9999 || i && line[i - 1].bars ? 999 : .5)); } if (s.draw) s.draw($(".st-bars"), Math.min(1, el / (words(s) - 2.5))); } };
     const tell = (k, quick) => { i = Math.max(0, Math.min(line.length - 1, k)); el = 0; const s = line[i]; if (M.kind() !== s.k) { M.choose(s.k); } if (s.set) M.years(s.set, s.two); M.set({ play: false, air: s.k === "ice" && !s.road || !!s.air, iso: 0, hl: 0, ice: 0, land: 0, city: s.city ? 1 : 0, spots: 0, buoys: 0, fires: 0, names: 0, atlas: 0, sun: 0, radar: 0 }); if (!s.y && !s.two && (!line[i - 1] || line[i - 1].k !== s.k)) M.at(M.now()); $(".st-bars").hidden = !s.bars && !s.draw; stage.classList.toggle("siding", !!s.side); stage.classList.toggle("roading", !!s.road); if (s.pin || line[i - 1]?.pin || PIN) { PIN = s.pin; M.mark(s.pin ? { ...M.make(...s.pin.slice(0, 3)), quiet: s.pin[3] } : null); } $(".st-next").hidden = i < line.length - 1;      // at the end always another story (Freegrass, 27 December 2026)
       place(); const h = M.here(), c = s.cam; if (c && [0, 1, 2].some(q => Math.abs(h[q] - c[q]) > .02 && !(q === 0 && c[1] === 90 && h[1] > 89.9))) M.slow(c, quick ? 1.2 : s.fly || 2);
       const x = $(".st-x"); x.textContent = REC && s.film || s.x; x.classList.remove("in"); void x.offsetWidth; x.classList.add("in"); $(".st-c").textContent = s.c; $(".st-src").textContent = s.src ? "Source: " + s.src : ""; box.querySelectorAll("[data-ch]").forEach((b, n) => { b.setAttribute("aria-current", n === s.n); b.classList.toggle("done", n < s.n); }); };
@@ -492,6 +546,6 @@
     const again = performance.getEntriesByType("navigation")[0]?.type === "reload", ask = again ? null : new URLSearchParams(location.search).get("story"); if (again) share(null);      // a reload doesn't start the same story once more
      if (mine.some(q => q[0] === ask)) open(ask); else if (ask) byName(ask); window.asifStory = { open: (k, o) => o ? open(k, o) : go9(k), list: () => mine.map(([key, o]) => ({ key, name: o.name, at: o.at })), shows: () => tales, close, town: o => open("town", o), tell: k => tell(k, 1), go, lines: () => line, at: () => [line[i]?.n, i, run, el] };
   };
-  const from9 = document.currentScript?.src || "", names9 = () => { const s = document.createElement("script"); s.src = new URL("names.js?v=2", from9 || location.href).href; document.head.append(s); };      // the names of the Arctic and the stories that pop up
+  const from9 = document.currentScript?.src || "", names9 = () => { const s = document.createElement("script"); s.src = new URL("names.js?v=3", from9 || location.href).href; document.head.append(s); };      // the names of the Arctic and the stories that pop up
   const both = () => { start(); names9(); }; if (window.asifMap) both(); else addEventListener("asif-map", both, { once: true });
 })();
