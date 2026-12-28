@@ -15,7 +15,9 @@ LOOK = """#moving{transform:none!important} .gl-ahead{display:none!important} .s
 TITLES = {"arctic": ("The story of the Arctic", "What happened to the ice since 1979, and why", "The ice: NSIDC and the University of Bremen. The age of the ice: NSIDC. The warming: NASA GISTEMP."),
           "panama": ("The cold water that didn’t come", "Panama, 2025", "The sea: NOAA Coral Reef Watch. The wind: NOAA GFS. The wind and the fish of 2025: O’Dea, Sellers and others, PNAS, 2025 and 2026."),
           "methane": ("The gas you can’t see", "Methane, and why Antarctica knows its story best", "The map: NASA GEOS-CF. The ice core: EPICA Dome C, Loulergue and others, 2008. The air of now: NOAA."),
-          "greenland": ("The island that gets lighter", "Greenland, weighed by satellites since 2002", "The ice: NASA JPL, GRACE and GRACE-FO. 2017 to 2019: Sasgen and others, 2020. The seas: IPCC, 2021.")}
+          "greenland": ("The island that gets lighter", "Greenland, weighed by satellites since 2002", "The ice: NASA JPL, GRACE and GRACE-FO. 2017 to 2019: Sasgen and others, 2020. The seas: IPCC, 2021."),
+          "bering": ("The door to the Pacific", "The Bering Strait, 85 kilometres that count", "The ice: NSIDC Sea Ice Index. The water: Woodgate and others. The peat: Jones and others, 2020. The crabs: Szuwalski and others, 2023."),
+          "barents": ("The Atlantic comes in", "The Barents Sea, and what Atlantification is", "The ice: NSIDC Sea Ice Index. Årthun, 2012. Carmack, Fossheim, 2015. Polyakov, 2017 and 2020. Muilwijk, 2023.")}
 CARD = """<style>body{margin:0;width:1920px;height:1080px;display:flex;flex-direction:column;justify-content:center;align-items:center;background:radial-gradient(120%% 90%% at 50%% 20%%,#17415f,#0a1b2b 70%%);color:#eef5f9;font-family:Inter,system-ui,sans-serif;text-align:center}
  h1{font-size:112px;letter-spacing:-.03em;margin:0 0 26px;font-weight:700;max-width:1700px;line-height:1.08}p{font-size:42px;margin:0 0 14px;color:#bcd3e0;max-width:1500px;line-height:1.45}small{font-size:30px;color:#8fb0c4;line-height:1.6;margin-top:54px;max-width:1500px}</style>%s"""
 
