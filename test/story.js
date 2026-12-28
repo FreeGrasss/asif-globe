@@ -260,6 +260,43 @@
         { x: "So this story has no end yet. But one thing they agree on: the less we warm the Earth, the smaller the risk. Shall I tell you another story?", film: "So this story has no end yet. But one thing they agree on: the less we warm the Earth, the smaller the risk.", k: "sst", air: 1, cam: WIDE, fly: 4, src: "Water temperature and currents of today: NOAA RTOFS" }] }];
   };
 
+  // The dial of the IPCC (28 December 2026; Freegrass: "of course I meant the IPCC site"): stories/dial, from tools/dial_maps.py, the numbers of the IPCC's own atlas. Look every October at the new Emissions Gap Report and every June at the Indicators of Global Climate Change: the numbers in NOW, THERE and BACK
+  const dial = M => {
+    const U = window.asifUnits, Q = M.book("dial").regions, D = (v, n = 1) => `${(U?.us ? v * 1.8 : v).toFixed(n).replace(/\.0$/, "")} ${U?.us ? "°F" : "°C"}`, at = (k, g) => Q[k][Math.round(g * 10) - 10], NOW = 1.4, THERE = 2.8, BACK = [1.7, 1.8];
+    const EARTH = [-20, 25, .95], EUROPE = [12, 46, 1.9, 0], TOP = [0, 84, 1.25], ipcc = "IPCC, Sixth Assessment Report, 2021", map = "Map: Atlas of the IPCC, 2021, middle of the climate models", igcc = "Forster and others, 2026, doi 10.5194/essd-18-3889-2026", unep = "United Nations, Emissions Gap Report, October 2026";
+    const COL = [[1, "#fbe6bd"], [1.5, "#facb80"], [2, "#f4a658"], [3, "#e4692f"], [4, "#c22c2a"]];
+    // the dial itself, in the box: one to four degrees, with what we have now and where today's policies lead
+    const draw = cv => { const W = cv.clientWidth, H = cv.clientHeight, d = Math.min(2, devicePixelRatio || 1); if (!W) return; if (cv.width !== Math.round(W * d)) { cv.width = Math.round(W * d); cv.height = Math.round(H * d); } const x = cv.getContext("2d"), v = 1 + M.at() / 240, X = g => 8 + (W - 16) * (g - 1) / 3, y = H * .5, G = x.createLinearGradient(X(1), 0, X(4), 0); x.setTransform(d, 0, 0, d, 0, 0); x.clearRect(0, 0, W, H); COL.forEach(([g, c]) => G.addColorStop((g - 1) / 3, c));
+      x.fillStyle = G; x.beginPath(); x.roundRect(X(1), y - 5, X(4) - X(1), 10, 5); x.fill(); x.font = "600 10.5px Inter, system-ui, sans-serif"; x.textBaseline = "alphabetic"; x.fillStyle = "#a9bfce"; for (const g of [1, 2, 3, 4]) { x.textAlign = g === 1 ? "left" : g === 4 ? "right" : "center"; x.fillText(`+${D(g, U?.us ? 1 : 0)}`, g === 1 ? 4 : g === 4 ? W - 4 : X(g), H - 3); }
+      x.textAlign = "center"; x.fillStyle = "#dbe8f0"; for (const [g, t] of [[NOW, "now"], [THERE, "today's policies"]]) { x.fillText(t, X(g), 11); x.fillRect(X(g) - .5, 14, 1, y - 20); } x.fillStyle = "#fff"; x.strokeStyle = "#0a1b2b"; x.lineWidth = 3; x.beginPath(); x.arc(X(Math.max(1, Math.min(4, v))), y, 8, 0, 7); x.stroke(); x.fill(); };
+    const L = (x, y, cam, src, o = {}) => ({ x, k: "dial", set: "turn", y: Array.isArray(y) ? y.map(v => v * 10) : y * 10, cam, draw, src, ...o });
+    return [
+      { c: "One number", s: [
+        { x: "People have measured how warm the whole Earth is since 1880. Every map here is a year. Blue is colder than normal, red is warmer.", k: "warm", y: [1880, 9999], cam: EARTH, fly: 4, long: 12, src: "NASA GISTEMP, against 1951 to 1980" },
+        { x: "What comes next? To find out, 234 scientists from more than 60 countries went through 14,000 studies, for all countries together. That is the IPCC, the climate panel of the United Nations.", k: "warm", y: 9999, cam: EARTH, src: ipcc + ", part 1" },
+        L(`They put it all into one number: how much warmer is the whole Earth than in the time of the first factories? In 2025 people had warmed it by almost ${D(NOW)}.`, NOW, EARTH, igcc) ] },
+      { c: "Turn the dial", s: [
+        L(`So this map has no date. It has a dial. It stands at ${D(NOW)}, about where we are now. Every block is a region of the IPCC.`, NOW, EARTH, map),
+        L(`Now we turn it slowly, up to ${D(3)}. Watch which places get dark first.`, [NOW, 3], [-50, 38, .95], map, { fly: 4, long: 14 }),
+        L(`The land warms faster than the sea. And nothing warms as fast as the Arctic. When the whole Earth is ${D(3)} warmer, the Arctic Ocean is almost ${D(9, 0)} warmer.`, 3, TOP, map, { fly: 5 }),
+        L("And now something strange. It hardly matters how we get there, fast or slowly. At the same number the map looks nearly the same. That is why one number tells you so much.", [2, 3], [70, 30, .95], ipcc + " · Our own check with the same models", { fly: 5 })] },
+      { c: "What a degree does", s: [
+        L(`Take a very hot day on land. So hot that it used to come once in fifty years. At ${D(1)} of warming it already comes almost five times.`, 1, [20, 20, 1.1], ipcc + ", figure SPM.6", { fly: 4 }),
+        L(`At ${D(1.5)} it comes more than eight times. At ${D(2)} almost fourteen times.`, [1.5, 2], [20, 20, 1.1], ipcc + ", figure SPM.6", { long: 8 }),
+        L(`And at ${D(4)} it comes 39 times in fifty years. Then that very hot day is almost every summer.`, [2, 4], [20, 20, 1.1], ipcc + ", figure SPM.6", { long: 9 }),
+        { x: `The heaviest rain gets heavier too, because warm air can carry more water: about 7% more for every ${U?.us ? "1.8 °F" : "degree"}. This is the water in the air of today.`, k: "river", air: 1, cam: [-40, 32, 1.05], fly: 4, src: ipcc + " · Map: NOAA GFS" },
+        { x: "And in the Arctic the ice of September will probably be almost gone at least once before 2050. Whether that stays a rare year or becomes a normal one, that depends on the dial.", k: "ice", cam: [0, 86, 1.5], fly: 5, src: ipcc + " · Ice: University of Bremen, now" }] },
+      { c: "Where does it stop?", s: [
+        L(`With the policies of today the dial goes to about ${D(THERE)} in this century. Europe gets more than that: around the Mediterranean ${D(at("MED", THERE))}, and in the middle ${D(at("WCE", THERE))}.`, [NOW, THERE], EUROPE, unep + " · " + map, { fly: 5, long: 13 }),
+        L(`But look, the dial can turn back as well. In 2015, when the countries made the Paris Agreement, we were on our way to ${U?.us ? "5.4 to 6.3 °F" : "3 to 3.5 °C"}.`, [3.5, THERE], EARTH, "United Nations, Emissions Gap Report, 2025", { fly: 5, long: 10 }),
+        L(`We will go past ${D(1.5)}, the United Nations say. But if we cut fast, it can stop at ${U?.us ? "3.1 to 3.2 °F" : "1.7 or 1.8 °C"} and even come back to ${D(1.5)} before 2100. That is the best road they still see.`, [THERE, 1.7], EARTH, unep, { long: 11 }),
+        L("And can it really stop? As far as scientists can tell: yes. When people no longer add CO₂ to the air, the Earth more or less stops getting warmer. Only the sea keeps rising, for a very long time.", 1.7, EARTH, ipcc)] },
+      { c: "Every tenth", s: [
+        L(`So what is the difference between ${D(1.7)} and ${D(THERE)}? For the whole Earth it is ${D(THERE - 1.7)}. For the Arctic Ocean it is ${D(at("ARO", THERE) - at("ARO", 1.7))}.`, [1.7, THERE], TOP, map, { fly: 5, long: 9 }),
+        L("There is no number where everything is lost, and no number where everything is fine. Every tenth of a degree counts, up and down. And people hold the dial.", [THERE, 1.7], EARTH, ipcc, { fly: 4, long: 11 }),
+        L("You can turn it yourself: look for the dial of the IPCC in the menu, under Climate. Or let me tell you another story.", [1.7, NOW], EARTH, map, { film: "You can turn it yourself, on asif-charts.github.io." })] }];
+  };
+
   // The ice shelf that broke in five weeks (28 December 2026; Freegrass: "Go to the NSIDC website and find the good stories to make"): real pictures of NASA's MODIS, stories/larsen (tools/larsen_maps.py)
   const larsen = M => {
     const D = M.list("larsen", "days"), at = d => D.find(q => q[2] === "d" + d)[0], day = i => D.find(q => q[0] === i)[1], U = window.asifUnits, S = t => U?.us ? U.say(t, "") : t, A = at("20020131"), B = at("20020217"), C9 = at("20020223"), E = at("20020307"), G = at("20020317"), P = at("20050221"), Q = at("20220116"), R = at("20220126"), HERE = [-61, -65.5, 44, 0], BAY = [-60.9, -65.45, 66, 0], TIP = [-60, -69, 2.2, 0], eo = "NASA Earth Observatory and NSIDC, 2002", pic = "Picture: NASA, MODIS";
@@ -360,6 +397,7 @@
     cold: { name: "The place that stayed cold", at: [-30, 55], need: ["warm", "sea"], make: cold, film: 0, pre: [["warm"]], next: ["barents", "greenland", "arctic"] },
     fram: { name: "The ship that let itself freeze in", at: [130, 79], need: ["ice", "age"], make: fram, film: 0, pre: [["age", "march"]], next: ["arctic", "barents", "bering"] },
     larsen: { name: "Thirty-five days", at: [-60.5, -65.5], need: ["larsen", "ice"], make: larsen, film: 0, pre: [["larsen", "days"]], next: ["antarctic", "greenland", "arctic"] },
+    dial: { name: "The dial", at: [-150, 5], need: ["dial", "warm", "ice"], make: dial, film: 0, pre: [["dial", "turn"], ["warm"]], next: ["arctic", "cold", "greenland"] },
     methane: { name: "The gas you can't see", at: [123.35, -75.1], need: ["air"], make: methane, film: 1, pre: [], next: ["arctic", "panama", "nino"] } };
 
   // every year of a place as a bar, up to the year on the map
@@ -376,7 +414,7 @@
       x.fillStyle = "#fff"; F(600, q); L.forEach((l, i) => x.fillText(l, m, Y + (32 + hb + (i + .5) * q * 1.4) * k)); if (src) { x.fillStyle = "#9fb7c8"; F(400, small ? 10.5 : 12); x.fillText(src, m, Y + h - 18 * k, w - 20 * k); } x.fillStyle = "rgba(255,255,255,.9)"; F(600, small ? 11 : 13); x.lineWidth = 3 * k; x.strokeStyle = "rgba(5,15,26,.8)"; x.strokeText("asif-charts.github.io | Made by FreeGrass", W / 2, H - 14 * k); x.fillText("asif-charts.github.io | Made by FreeGrass", W / 2, H - 14 * k); }; return { c, shoot }; };
 
   // the next story: one that this visitor has not seen, in the order of ROUND; when all were seen, simply the next one (Freegrass, 28 December 2026: "We need a next story button")
-  const ROUND = ["arctic", "fram", "bering", "barents", "cold", "greenland", "antarctic", "larsen", "panama", "nino", "methane"]; const seen = () => { try { return JSON.parse(localStorage.getItem("asif-stories") || "[]"); } catch (e) { return []; } }, saw = k => { try { localStorage.setItem("asif-stories", JSON.stringify([...new Set([...seen(), k])])); } catch (e) { } };
+  const ROUND = ["arctic", "dial", "fram", "bering", "barents", "cold", "greenland", "antarctic", "larsen", "panama", "nino", "methane"]; const seen = () => { try { return JSON.parse(localStorage.getItem("asif-stories") || "[]"); } catch (e) { return []; } }, saw = k => { try { localStorage.setItem("asif-stories", JSON.stringify([...new Set([...seen(), k])])); } catch (e) { } };
   const nextOf = (k, can) => { const L = ROUND.filter(q => q !== k && can(q)), i = ROUND.indexOf(k), turn = [...ROUND.slice(i + 1), ...ROUND.slice(0, Math.max(0, i))].filter(q => L.includes(q)), S = seen(); return turn.find(q => !S.includes(q)) || turn[0]; };
 
   const start = async () => {
