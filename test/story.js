@@ -648,9 +648,9 @@
     coral: { name: "When the sea gets too warm", at: [147, -18.5], need: ["coral"], make: coral, film: 0, pre: [["coral", "years"]], next: ["nino", "panama", "dial"] },
     rise: { name: "The sea isn't flat", at: [160, -9], need: ["rise", "sea"], make: rise, film: 0, pre: [["green", "years"]], next: ["greenland", "bed", "antarctic"] },
     summer: { name: "The summer of 2012", at: [-165, 80], need: ["summer", "years"], make: summer, film: 0, pre: [["summer", "days"], ["gale", "days"], ["storm", "days"], ["years", "low"]], next: ["arctic", "fram", "barents"] },
-    power: { name: "Power from the sky", at: [-56, -33], need: ["power"], make: power, film: 0, pre: [["sunwind", "years"]], next: ["dial", "without", "arctic"] },
-    bed: { name: "The land under the sea", at: [2.6, 55.6], need: ["floor"], make: bed, film: 0, pre: [], next: ["bering", "aral", "arctic"] },
-    aral: { name: "The corner that stayed", at: [60, 45], need: ["aral"], make: aral, film: 0, pre: [["aral", "days"]], next: ["bed", "larsen", "panama"] },
+    power: { name: "Power from the sky", at: [-56, -33], need: ["power"], make: power, film: 1, pre: [["sunwind", "years"]], next: ["dial", "without", "arctic"] },
+    bed: { name: "The land under the sea", at: [2.6, 55.6], need: ["floor"], make: bed, film: 1, pre: [], next: ["bering", "aral", "arctic"] },
+    aral: { name: "The corner that stayed", at: [60, 45], need: ["aral"], make: aral, film: 1, pre: [["aral", "days"]], next: ["bed", "larsen", "panama"] },
     methane: { name: "The gas you can't see", at: [123.35, -75.1], need: ["air"], make: methane, film: 1, pre: [], next: ["arctic", "panama", "nino"] } };
 
   // every year of a place as a bar, up to the year on the map
