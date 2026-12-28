@@ -492,6 +492,6 @@
     const again = performance.getEntriesByType("navigation")[0]?.type === "reload", ask = again ? null : new URLSearchParams(location.search).get("story"); if (again) share(null);      // a reload doesn't start the same story once more
      if (mine.some(q => q[0] === ask)) open(ask); else if (ask) byName(ask); window.asifStory = { open: (k, o) => o ? open(k, o) : go9(k), list: () => mine.map(([key, o]) => ({ key, name: o.name, at: o.at })), shows: () => tales, close, town: o => open("town", o), tell: k => tell(k, 1), go, lines: () => line, at: () => [line[i]?.n, i, run, el] };
   };
-  const from9 = document.currentScript?.src || "", names9 = () => { const s = document.createElement("script"); s.src = new URL("names.js?v=1", from9 || location.href).href; document.head.append(s); };      // the names of the Arctic and the stories that pop up
+  const from9 = document.currentScript?.src || "", names9 = () => { const s = document.createElement("script"); s.src = new URL("names.js?v=2", from9 || location.href).href; document.head.append(s); };      // the names of the Arctic and the stories that pop up
   const both = () => { start(); names9(); }; if (window.asifMap) both(); else addEventListener("asif-map", both, { once: true });
 })();
