@@ -743,7 +743,7 @@
   };
 
   // all stories: the words, where the glowing point is, what the globe must have for it, and which maps to fetch at the start
-  const ALL = { arctic: { name: "The story of the Arctic", at: [0, 90], need: ["years", "ice", "warm"], make: arctic, film: 1, pre: [["years", "low"], ["age", "march"]], next: ["methane", "panama", "nino"] }, panama: { name: "The cold water that didn't come", at: [-79.3, 8.4], need: ["gulf"], make: panama, film: 1, pre: [["gulf", "normal"], ["gulf", "years"], ["gulf", "pair"]], next: ["nino", "arctic", "methane"] },
+  const ALL = { arctic: { name: "The story of the Arctic", at: [0, 90], need: ["years", "ice", "warm"], make: arctic, film: 1, pre: [["years", "low"], ["age", "march"]], next: ["methane", "panama", "nino"] }, panama: { name: "The cold water that didn't come", at: [-79.3, 8.4], need: ["gulf"], make: panama, film: 1, pre: [["gulf", "normal"], ["gulf", "years"], ["gulf", "pair"]], next: ["nino", "arctic", "methane"], read: ["the Smithsonian in Panama", "https://stri.si.edu/story/upwelling-failure"] },
     greenland: { name: "The island that gets lighter", at: [-41, 72], need: ["green", "ice"], make: greenland, film: 1, pre: [["green", "years"]], next: ["arctic", "panama", "methane"] },
     bering: { name: "The door to the Pacific", at: [-169, 65.8], need: ["bering", "ice", "sea"], make: bering, film: 1, pre: [["bering", "march"]], next: ["barents", "arctic", "greenland"] },
     barents: { name: "The Atlantic comes in", at: [38, 75], need: ["barents", "ice", "sea", "deep"], make: barents, film: 1, pre: [["barents", "march"]], next: ["bering", "arctic", "greenland"] },
@@ -752,8 +752,8 @@
     fram: { name: "The ship that let itself freeze in", at: [130, 79], need: ["ice", "age"], make: fram, film: 1, pre: [["age", "march"]], next: ["arctic", "barents", "bering"] },
     larsen: { name: "Thirty-five days", at: [-60.5, -65.5], need: ["larsen", "ice"], make: larsen, film: 1, pre: [["larsen", "days"]], next: ["antarctic", "greenland", "arctic"] },
     without: { name: "The world without us", at: [120.35, 15.14], need: ["without", "warm", "ice", "air"], make: without, film: 1, pre: [["without", "ten"], ["warm"]], next: ["dial", "arctic", "methane"] },
-    dial: { name: "The dial", at: [-150, 5], need: ["dial", "warm", "ice"], make: dial, film: 1, pre: [["dial", "turn"], ["warm"]], next: ["arctic", "cold", "greenland"] },
-    sun: { name: "It's the sun, isn't it?", at: [0, 12], need: ["suns", "warm", "air"], make: sun, film: 1, pre: [["warm"]], next: ["without", "dial", "ozone"] },
+    dial: { name: "The dial", at: [-150, 5], need: ["dial", "warm", "ice"], make: dial, film: 1, pre: [["dial", "turn"], ["warm"]], next: ["arctic", "cold", "greenland"], read: ["the IPCC", "https://interactive-atlas.ipcc.ch/"] },
+    sun: { name: "It's the sun, isn't it?", at: [0, 12], need: ["suns", "warm", "air"], make: sun, film: 1, pre: [["warm"]], next: ["without", "dial", "ozone"], read: ["Skeptical Science", "https://www.skepticalscience.com/solar-activity-sunspots-global-warming.htm"] },
     ozone: { name: "The hole that is closing", at: [-150, -80], need: ["ozone"], make: ozone, film: 1, pre: [["ozone", "years"]], next: ["power", "antarctic", "dial"] },
     coral: { name: "When the sea gets too warm", at: [147, -18.5], need: ["coral"], make: coral, film: 1, pre: [["coral", "years"]], next: ["nino", "panama", "dial"], read: ["Carbon Brief", "https://www.carbonbrief.org/climate-change-will-drive-catastrophic-mass-coral-bleaching-over-next-six-months"] },
     rise: { name: "The sea isn't flat", at: [160, -9], need: ["rise", "sea"], make: rise, film: 1, pre: [["green", "years"]], next: ["greenland", "bed", "antarctic"] },
