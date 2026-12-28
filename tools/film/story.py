@@ -35,13 +35,14 @@ def part(story, n, out, most=0):
             except Exception as e:
                 print("again", repr(e)[:90], flush=True); g.wait_for_timeout(8000 + 5000 * go + 1500 * n)
         else: raise SystemExit("the page does not open")
-        g.add_style_tag(content=LOOK); g.evaluate("k => { asifStory.open(k); }", story); g.wait_for_function("asifStory.lines().length > 0", timeout=60000)
+        g.add_style_tag(content=LOOK); g.evaluate("() => { const f = asifMap.set; asifMap.set9 = f; asifMap.set = o => f({ ...o, city: 0 }); }")      # no names of towns while it warms up: Chrome kept them on the picture (Kathmandu in Colombia, 28 December 2026)
+        g.evaluate("k => { asifStory.open(k); }", story); g.wait_for_function("asifStory.lines().length > 0", timeout=60000)
         g.wait_for_timeout(25000 if not os.environ.get("SERVE") else 6000)                               # all the years are fetched
         L = [q["n"] for q in g.evaluate("asifStory.lines().map(s => ({ n: s.n }))")]; first = L.index(n); assert n <= max(L); g.evaluate(f"asifStory.tell({max(0, first - 1)}); asifStory.go(false)"); g.wait_for_timeout(4000); g.evaluate("filmClock()"); g.wait_for_timeout(1200)      # first quiet with the real clock, so that nothing of an earlier view is left
         g.evaluate("() => { asifMap.after = (c, t) => { const x = t.getContext('2d'); x.fillStyle = 'rgba(5,15,26,.02)'; x.fillRect(0, 0, 2, 2); }; }")      # a layer that is only wiped is not shown anew by Chrome: the names of an earlier view stayed on the map
         g.evaluate(f"asifStory.tell({max(0, first - 1)}); asifStory.go(false)")
         for _ in range(90): g.evaluate("filmStep(60)"); g.wait_for_timeout(30)                         # the camera comes from the chapter before
-        g.evaluate(f"asifStory.tell({first}); asifStory.go(true)"); g.wait_for_timeout(2500)
+        g.evaluate(f"asifMap.set = asifMap.set9; asifStory.tell({first}); asifStory.go(true)"); g.wait_for_timeout(2500)
         f = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "image2pipe", "-c:v", "mjpeg", "-r", str(FPS), "-i", "-", "-c:v", "libx264", "-preset", "medium", "-crf", "20", "-pix_fmt", "yuv420p", "-r", str(FPS), out], stdin=subprocess.PIPE); k = 0
         while True:
             g.evaluate(f"filmStep({1000 / FPS})"); at = g.evaluate("asifStory.at()")

@@ -98,7 +98,7 @@
         { x: "Almost two thirds of it comes from us. From cows, rice and rubbish dumps, and from oil, gas and coal. Most of the rest comes from wetlands.", k: "ch4", cam: [95, 28, 1.35], fly: 5.5, src: budget },
         { x: `It is strong stuff. In its first twenty years a kilo of methane warms as much as about 80 kilos of CO₂. It has already given us about ${D(.5)} of warming.`, k: "ch4", cam: [40, 45, 1], fly: 5, src: "IPCC, Sixth Assessment Report, 2021" }] },
       { c: "The good news", s: [
-        { x: "But it doesn't stay. After about twelve years most of it is gone from the air. CO₂ stays for centuries.", k: "ch4", cam: [-20, 30, .8], fly: 5, src: "IPCC, Sixth Assessment Report, 2021" },
+        { x: "But it fades. After about eight years half of it is gone from the air, after twenty years about four fifths. Of our CO₂ a part stays for more than a thousand years.", k: "ch4", cam: [-20, 30, .8], fly: 5, src: "IPCC 2021: a lifetime of 11.8 years; half after 8 years is our own sum. CO₂: IPCC 2013" },
         { x: `So who closes the leaks now, sees it work in his own life. Oil, gas and coal alone could save up to ${D(.1)} by 2050. With tools that we already have.`, k: "ch4", cam: [-85, 38, 1.1], fly: 4.5, src: "United Nations, Methane: from super pollutant to climate solution" },
         { x: "This map is new every day. Turn it and look for the red places yourself, or let me tell you another story.", film: "The map is new every day. Look for the red places yourself, on asif-charts.github.io.", k: "ch4", cam: [20, 25, .7], fly: 4.5, src: cf }] }];
   };
@@ -219,7 +219,7 @@
     greenland: { name: "The island that gets lighter", at: [-41, 72], need: ["green", "ice"], make: greenland, film: 0, pre: [["green", "years"]], next: ["arctic", "panama", "methane"] },
     bering: { name: "The door to the Pacific", at: [-169, 65.8], need: ["bering", "ice", "sea"], make: bering, film: 0, pre: [["bering", "march"]], next: ["barents", "arctic", "greenland"] },
     barents: { name: "The Atlantic comes in", at: [38, 75], need: ["barents", "ice", "sea", "deep"], make: barents, film: 0, pre: [["barents", "march"]], next: ["bering", "arctic", "greenland"] },
-    methane: { name: "The gas you can't see", at: [123.35, -75.1], need: ["air"], make: methane, film: 1, pre: [], next: ["arctic", "panama", "nino"] } };
+    methane: { name: "The gas you can't see", at: [123.35, -75.1], need: ["air"], make: methane, film: 0, pre: [], next: ["arctic", "panama", "nino"] } };
 
   // every year of a place as a bar, up to the year on the map
   const HEAT = [[-3, "#1f3f9e"], [-1.5, "#2f7fc6"], [-.7, "#7dbde0"], [-.15, "#d3e6ee"], [.15, "#fae3c0"], [.7, "#f6b26b"], [1.5, "#e4603a"], [3, "#a81529"], [5, "#6e0a20"]], hex = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)), warmth = v => { let i = 0; while (i < HEAT.length - 2 && v > HEAT[i + 1][0]) i++; const [a, b] = [HEAT[i], HEAT[i + 1]], m = Math.max(0, Math.min(1, (v - a[0]) / (b[0] - a[0]))), p = hex(a[1]), q = hex(b[1]); return `rgb(${p.map((c, k) => Math.round(c + (q[k] - c) * m)).join()})`; };
