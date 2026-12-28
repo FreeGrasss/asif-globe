@@ -234,6 +234,32 @@
         { x: "This map is new again tomorrow. Turn it, look for yourself, or let me tell you another story.", film: "The map is new again tomorrow. Look for yourself, on asif-charts.github.io.", k: "ice", cam: [0, -62, .8], fly: 5, src: "University of Bremen" }] }];
   };
 
+  // The place in the Atlantic that stayed cold (28 December 2026). The mean of the box 50 to 60 N, 40 to 20 W is our own, from NASA's map of every year. Whether the current slows down is still argued about: both sides are in it, keep it that way, and look again when RAPID brings out new numbers
+  const cold = async M => {
+    const cells = []; for (const la of [51, 53, 55, 57, 59]) for (const lo of [-39, -35, -31, -27, -23]) cells.push({ la, lo }); const all = await Promise.all(cells.map(o => M.bands(o))), A = all[0].map((q, i) => { let s = 0, w = 0; all.forEach((a, k) => { const v = a[i]?.[1]; if (v != null) { const c = Math.cos(cells[k].la * Math.PI / 180); s += v * c; w += c; } }); return [q[0], w ? s / w : null]; });
+    const E = M.list("warm"), U = window.asifUnits, D = v => `${Math.abs(U?.us ? v * 1.8 : v).toFixed(1)} ${U?.us ? "°F" : "°C"}`, of = (Q, k, a, b) => mean(Q.filter(q => q[0] >= a && q[0] <= b && q[k] != null).map(q => q[k])), Y = E.at(-1)[0], world = of(E, 2, Y - 9, Y) - of(E, 2, 1880, 1909), here = of(A, 1, Y - 9, Y) - of(A, 1, 1880, 1909), low = A.reduce((p, q) => q[1] != null && q[1] < p[1] ? q : p, [0, 9]), late = of(A, 1, Y - 3, Y);
+    const draw = cv => bars(cv, A, 1880 + Math.floor(M.at() / 24 + .3)), SPOT = [-34, 52, 1.5], WIDE = [-42, 44, 1.05], LINE = [-48, 30, 1.7], giss = "NASA GISTEMP, against 1951 to 1980", box = ", our own mean of 50 to 60° N, 40 to 20° W";
+    return [
+      { c: "The odd one out", s: [
+        { x: "This is every year since 1880. Red is warmer than normal, blue is colder. Keep your eye on the sea south of Greenland.", k: "warm", y: [1880, 9999], cam: WIDE, fly: 4, long: 15, src: giss },
+        { x: `In that time the whole Earth became ${D(world)} warmer. ${Math.abs(here) < .25 ? "But this piece of the Atlantic did not." : `But this piece of the Atlantic only ${here > 0 ? "warmed" : "changed"} by ${D(here)}.`} Each bar here is a year in this one place.`, k: "warm", y: [1880, 9999], cam: SPOT, fly: 3, long: 12, draw, src: giss + box },
+        { x: `And look at ${low[0]}. For the Earth it was the hottest year measured until then. But here it was colder than in any other year since 1880.`, k: "warm", y: low[0], cam: SPOT, draw, src: giss + box }] },
+      { c: "A river in the sea", s: [
+        { x: "Scientists call it the cold blob. And they have a suspect: the great stream of the Atlantic. These are the currents of today.", k: "cur", air: 1, cam: [-66, 34, 2], fly: 4, src: "Currents: NOAA RTOFS, a model" },
+        { x: "Warm water runs north, along America and across to Europe. In the far north it cools down and becomes heavy. It sinks into the deep, and there it flows back south.", k: "cur", air: 1, cam: [-38, 48, 1.35], fly: 6, src: "They call it the AMOC, the overturning of the Atlantic" },
+        { x: "About 17 million cubic metres go round every second. That is about fourteen times as much as all the rivers of the world together.", k: "cur", air: 1, cam: LINE, fly: 5, src: "RAPID, mean since 2004 · Rivers: Dai and Trenberth, 2002" }] },
+      { c: "Does it slow down?", s: [
+        { x: "Between Florida and Africa instruments have measured that stream since 2004. In twenty years it lost about a tenth.", k: "sst", air: 1, cam: LINE, fly: 2.5, src: "RAPID, 2004 to 2024, in Rahmstorf and Caesar, 2026, a preprint, arXiv 2611.23429" },
+        { x: "But it also goes up and down by itself, and twenty years is short. So this alone proves nothing yet.", k: "sst", air: 1, cam: LINE, src: "Drijfhout and Sanchez-Franks, 2026, a preprint, arXiv 2611.12515" },
+        { x: "Some scientists put all the signs together, the cold blob too, and say: it is slowing down. Others say: we can't be sure yet. That is how science works. They keep measuring.", k: "sst", air: 1, cam: SPOT, fly: 4.5, src: "Rahmstorf and Caesar, 2026 · Drijfhout and Sanchez-Franks, 2026, both preprints" }] },
+      { c: "Why it matters", s: [
+        { x: "That stream brings heat to the north. With a much weaker one the winters of north-west Europe would get colder, the rain of the tropics would move, and the sea would rise faster along some coasts.", k: "wind", air: 1, cam: [-15, 45, 1.2], fly: 4, src: "IPCC, Sixth Assessment Report, 2021" },
+        { x: "The climate panel of the United Nations says that it will very likely get weaker in this century. It doesn't expect a sudden stop before 2100, but it is not certain of that. Some newer studies worry more.", k: "wind", air: 1, cam: WIDE, fly: 4, src: "IPCC, 2021 (medium confidence) · Newer studies: in Rahmstorf and Caesar, 2026" }] },
+      { c: "And now", s: [
+        { x: late > .3 ? "In the last few years it was a bit warmer here again. One warm year says as little as one cold year. You have to look at all of them." : "One cold year says as little as one warm year. You have to look at all of them.", k: "warm", y: [low[0], 9999], cam: SPOT, fly: 3, long: 9, draw, src: giss + box },
+        { x: "So this story has no end yet. But one thing they agree on: the less we warm the Earth, the smaller the risk. Shall I tell you another story?", film: "So this story has no end yet. But one thing they agree on: the less we warm the Earth, the smaller the risk.", k: "sst", air: 1, cam: WIDE, fly: 4, src: "Water temperature and currents of today: NOAA RTOFS" }] }];
+  };
+
   // Any town (Freegrass, 27 December 2026: "tell me a story about Bamako", "tell me a story about this place"): the weather there now, and every year since 1880 in NASA's map of the warming. Calculated from the numbers of that place, no AI at run time.
   // The first sentence about the town itself comes from Wikipedia, asked for only now, and only used when the article lies at the same place
   const wiki = async (o, land) => { const ask = async q => { const c = new AbortController(); setTimeout(() => c.abort(), 4000); const j = await (await fetch("https://en.wikipedia.org/w/api.php?origin=*&format=json&action=query&redirects=1&prop=coordinates|extracts&exintro=1&explaintext=1&exsentences=2&exlimit=20&colimit=20&" + q, { signal: c.signal })).json(); return Object.values(j.query?.pages || {}); }, lon = o.lo > 180 ? o.lo - 360 : o.lo, ok = p => p.extract && p.coordinates && Math.hypot((p.coordinates[0].lon - lon) * Math.cos(o.la * Math.PI / 180), p.coordinates[0].lat - o.la) < .25;
@@ -265,6 +291,7 @@
     bering: { name: "The door to the Pacific", at: [-169, 65.8], need: ["bering", "ice", "sea"], make: bering, film: 0, pre: [["bering", "march"]], next: ["barents", "arctic", "greenland"] },
     barents: { name: "The Atlantic comes in", at: [38, 75], need: ["barents", "ice", "sea", "deep"], make: barents, film: 0, pre: [["barents", "march"]], next: ["bering", "arctic", "greenland"] },
     antarctic: { name: "The ice that turned", at: [0, -76], need: ["years", "ice"], make: antarctic, film: 0, pre: [["years", "low", "s"], ["years", "high", "s"]], next: ["arctic", "methane", "greenland"] },
+    cold: { name: "The place that stayed cold", at: [-30, 55], need: ["warm", "sea"], make: cold, film: 0, pre: [["warm"]], next: ["barents", "greenland", "arctic"] },
     methane: { name: "The gas you can't see", at: [123.35, -75.1], need: ["air"], make: methane, film: 0, pre: [], next: ["arctic", "panama", "nino"] } };
 
   // every year of a place as a bar, up to the year on the map
@@ -281,7 +308,7 @@
       x.fillStyle = "#fff"; F(600, q); L.forEach((l, i) => x.fillText(l, m, Y + (32 + hb + (i + .5) * q * 1.4) * k)); if (src) { x.fillStyle = "#9fb7c8"; F(400, small ? 10.5 : 12); x.fillText(src, m, Y + h - 18 * k, w - 20 * k); } x.fillStyle = "rgba(255,255,255,.9)"; F(600, small ? 11 : 13); x.lineWidth = 3 * k; x.strokeStyle = "rgba(5,15,26,.8)"; x.strokeText("asif-charts.github.io | Made by FreeGrass", W / 2, H - 14 * k); x.fillText("asif-charts.github.io | Made by FreeGrass", W / 2, H - 14 * k); }; return { c, shoot }; };
 
   // the next story: one that this visitor has not seen, in the order of ROUND; when all were seen, simply the next one (Freegrass, 28 December 2026: "We need a next story button")
-  const ROUND = ["arctic", "bering", "barents", "greenland", "antarctic", "panama", "nino", "methane"]; const seen = () => { try { return JSON.parse(localStorage.getItem("asif-stories") || "[]"); } catch (e) { return []; } }, saw = k => { try { localStorage.setItem("asif-stories", JSON.stringify([...new Set([...seen(), k])])); } catch (e) { } };
+  const ROUND = ["arctic", "bering", "barents", "cold", "greenland", "antarctic", "panama", "nino", "methane"]; const seen = () => { try { return JSON.parse(localStorage.getItem("asif-stories") || "[]"); } catch (e) { return []; } }, saw = k => { try { localStorage.setItem("asif-stories", JSON.stringify([...new Set([...seen(), k])])); } catch (e) { } };
   const nextOf = (k, can) => { const L = ROUND.filter(q => q !== k && can(q)), i = ROUND.indexOf(k), turn = [...ROUND.slice(i + 1), ...ROUND.slice(0, Math.max(0, i))].filter(q => L.includes(q)), S = seen(); return turn.find(q => !S.includes(q)) || turn[0]; };
 
   const start = async () => {
