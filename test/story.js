@@ -260,6 +260,34 @@
         { x: "So this story has no end yet. But one thing they agree on: the less we warm the Earth, the smaller the risk. Shall I tell you another story?", film: "So this story has no end yet. But one thing they agree on: the less we warm the Earth, the smaller the risk.", k: "sst", air: 1, cam: WIDE, fly: 4, src: "Water temperature and currents of today: NOAA RTOFS" }] }];
   };
 
+  // The ice shelf that broke in five weeks (28 December 2026; Freegrass: "Go to the NSIDC website and find the good stories to make"): real pictures of NASA's MODIS, stories/larsen (tools/larsen_maps.py)
+  const larsen = M => {
+    const D = M.list("larsen", "days"), at = d => D.find(q => q[2] === "d" + d)[0], day = i => D.find(q => q[0] === i)[1], U = window.asifUnits, S = t => U?.us ? U.say(t, "") : t, A = at("20020131"), B = at("20020217"), C9 = at("20020223"), E = at("20020307"), G = at("20020317"), P = at("20050221"), Q = at("20220116"), R = at("20220126"), HERE = [-61, -65.6, 36, 0], BAY = [-60.6, -65.4, 46, 0], TIP = [-60, -69, 2.2, 0], eo = "NASA Earth Observatory and NSIDC, 2002", pic = "Picture: NASA, MODIS";
+    return [
+      { c: "A plate of ice", s: [
+        { x: "This is Antarctica. In many places the ice of the land runs into the sea and stays there: a floating plate, still fast to the coast. That is an ice shelf.", k: "ice", cam: TIP, fly: 5, pin: ["Larsen B", -60.5, -65.5, 1], src: "NSIDC" },
+        { x: S(`And this is one of them, seen from space on ${day(A)}: Larsen B. It was 220 metres thick, and it had probably been there for 12,000 years.`), k: "larsen", set: "days", y: A, cam: HERE, fly: 6, long: 10, pin: ["Larsen B", -61.4, -65.55, 1], src: eo }] },
+      { c: "Water on the ice", s: [
+        { x: "That summer was warm. The ice melted at the top, and the water stood there in pools. It ran into the cracks. Water is heavier than ice, so it pushed them open, deeper and deeper.", k: "larsen", set: "days", y: A, cam: BAY, fly: 5, src: "Ted Scambos and others, NSIDC, in " + eo }] },
+      { c: "Five weeks", s: [
+        { x: `${day(B)}. The edge begins to break.`, k: "larsen", set: "days", y: [A, B], cam: BAY, long: 6, src: pic },
+        { x: `${day(C9)}. Long pieces fall into the sea.`, k: "larsen", set: "days", y: [B, C9], cam: BAY, long: 6, src: pic },
+        { x: `And then it went fast. ${day(E)}: broken into thousands of pieces. Light blue is the inside of the ice, because many pieces fell over.`, k: "larsen", set: "days", y: [C9, E], cam: BAY, long: 9.5, src: pic + " · " + eo },
+        { x: S("In 35 days 3,250 km² was gone. That is larger than the whole of Luxembourg. Together it was 720 billion tonnes of ice."), k: "larsen", set: "days", y: E, cam: HERE, fly: 4, src: eo },
+        { x: `This is the ${day(A).replace(" 2002", "")} again, with the ice shelf still there.`.replace("the 31", "31"), k: "larsen", set: "days", two: [A, G], cut: [.985, .985], cam: HERE, long: 5, src: pic },
+        { x: "Now watch the line. After it comes the middle of March: a bay full of broken ice. You can move the line yourself too.", film: "Now watch the line. After it comes the middle of March: a bay full of broken ice.", k: "larsen", set: "days", two: [A, G], cut: [.985, .015, .5], cam: HERE, long: 12, src: pic }] },
+      { c: "The cork in the bottle", s: [
+        { x: `Three years later the bay was open water. The sea didn't rise from this, because the ice was floating already.`, k: "larsen", set: "days", y: [G, P], cam: HERE, long: 9, src: pic + ", " + day(P) },
+        { x: "But that plate had held back the glaciers behind it, like a cork in a bottle. Without it some of them ran up to eight times faster into the sea. And that ice does raise the sea.", k: "larsen", set: "days", y: P, cam: BAY, fly: 4, src: "Rignot and others, 2004, doi 10.1029/2004GL020697" }] },
+      { c: "Twenty years later", s: [
+        { x: `Since 2011 sea ice had filled the bay again. It held the glaciers a little. This is ${day(Q)}.`, k: "larsen", set: "days", y: [P, Q], cam: HERE, fly: 3, long: 8.5, src: pic + " · NASA Earth Observatory" },
+        { x: `And this is ${day(R)}, ten days later. High waves had probably broken it.`, k: "larsen", set: "days", y: [Q, R], cam: BAY, fly: 3, long: 7, src: pic + " · NASA Earth Observatory" },
+        { x: S("Then the glacier Hektoria lost 25 kilometres in fifteen months, and 8 of them in only two months. Ice that lies on the ground was never seen to disappear so fast."), k: "larsen", set: "days", y: R, cam: [-61.6, -65.05, 52, 0], fly: 4, pin: ["Hektoria", -61.75, -65.0, 1], src: "Ochwat and others, Nature Geoscience, 2025" }] },
+      { c: "Why it counts", s: [
+        { x: "This is a small corner. But such plates lie along about three quarters of the coast, and behind them lies the great ice. That is why people watch them every day.", k: "ice", cam: [0, -88, 1.3], fly: 6, src: "Massom and others, 2018, doi 10.1038/s41586-018-0212-1" },
+        { x: "Twelve thousand years to stand, and five weeks to break. Shall I tell you another story?", film: "Twelve thousand years to stand, and five weeks to break.", k: "ice", cam: [-60, -66, 1.4], fly: 5, src: "University of Bremen" }] }];
+  };
+
   // Any town (Freegrass, 27 December 2026: "tell me a story about Bamako", "tell me a story about this place"): the weather there now, and every year since 1880 in NASA's map of the warming. Calculated from the numbers of that place, no AI at run time.
   // The first sentence about the town itself comes from Wikipedia, asked for only now, and only used when the article lies at the same place
   const wiki = async (o, land) => { const ask = async q => { const c = new AbortController(); setTimeout(() => c.abort(), 4000); const j = await (await fetch("https://en.wikipedia.org/w/api.php?origin=*&format=json&action=query&redirects=1&prop=coordinates|extracts&exintro=1&explaintext=1&exsentences=2&exlimit=20&colimit=20&" + q, { signal: c.signal })).json(); return Object.values(j.query?.pages || {}); }, lon = o.lo > 180 ? o.lo - 360 : o.lo, ok = p => p.extract && p.coordinates && Math.hypot((p.coordinates[0].lon - lon) * Math.cos(o.la * Math.PI / 180), p.coordinates[0].lat - o.la) < .25;
@@ -292,6 +320,7 @@
     barents: { name: "The Atlantic comes in", at: [38, 75], need: ["barents", "ice", "sea", "deep"], make: barents, film: 0, pre: [["barents", "march"]], next: ["bering", "arctic", "greenland"] },
     antarctic: { name: "The ice that turned", at: [0, -76], need: ["years", "ice"], make: antarctic, film: 0, pre: [["years", "low", "s"], ["years", "high", "s"]], next: ["arctic", "methane", "greenland"] },
     cold: { name: "The place that stayed cold", at: [-30, 55], need: ["warm", "sea"], make: cold, film: 0, pre: [["warm"]], next: ["barents", "greenland", "arctic"] },
+    larsen: { name: "Thirty-five days", at: [-60.5, -65.5], need: ["larsen", "ice"], make: larsen, film: 0, pre: [["larsen", "days"]], next: ["antarctic", "greenland", "arctic"] },
     methane: { name: "The gas you can't see", at: [123.35, -75.1], need: ["air"], make: methane, film: 0, pre: [], next: ["arctic", "panama", "nino"] } };
 
   // every year of a place as a bar, up to the year on the map
@@ -308,7 +337,7 @@
       x.fillStyle = "#fff"; F(600, q); L.forEach((l, i) => x.fillText(l, m, Y + (32 + hb + (i + .5) * q * 1.4) * k)); if (src) { x.fillStyle = "#9fb7c8"; F(400, small ? 10.5 : 12); x.fillText(src, m, Y + h - 18 * k, w - 20 * k); } x.fillStyle = "rgba(255,255,255,.9)"; F(600, small ? 11 : 13); x.lineWidth = 3 * k; x.strokeStyle = "rgba(5,15,26,.8)"; x.strokeText("asif-charts.github.io | Made by FreeGrass", W / 2, H - 14 * k); x.fillText("asif-charts.github.io | Made by FreeGrass", W / 2, H - 14 * k); }; return { c, shoot }; };
 
   // the next story: one that this visitor has not seen, in the order of ROUND; when all were seen, simply the next one (Freegrass, 28 December 2026: "We need a next story button")
-  const ROUND = ["arctic", "bering", "barents", "cold", "greenland", "antarctic", "panama", "nino", "methane"]; const seen = () => { try { return JSON.parse(localStorage.getItem("asif-stories") || "[]"); } catch (e) { return []; } }, saw = k => { try { localStorage.setItem("asif-stories", JSON.stringify([...new Set([...seen(), k])])); } catch (e) { } };
+  const ROUND = ["arctic", "bering", "barents", "cold", "greenland", "antarctic", "larsen", "panama", "nino", "methane"]; const seen = () => { try { return JSON.parse(localStorage.getItem("asif-stories") || "[]"); } catch (e) { return []; } }, saw = k => { try { localStorage.setItem("asif-stories", JSON.stringify([...new Set([...seen(), k])])); } catch (e) { } };
   const nextOf = (k, can) => { const L = ROUND.filter(q => q !== k && can(q)), i = ROUND.indexOf(k), turn = [...ROUND.slice(i + 1), ...ROUND.slice(0, Math.max(0, i))].filter(q => L.includes(q)), S = seen(); return turn.find(q => !S.includes(q)) || turn[0]; };
 
   const start = async () => {

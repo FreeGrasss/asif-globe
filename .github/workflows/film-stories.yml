@@ -4,7 +4,7 @@ name: Films of the stories (every month, or by hand)
 on:
   workflow_dispatch:
     inputs:
-      story: { description: "Which story (arctic, bering, barents, greenland, panama, methane, antarctic, cold), more than one with a comma, or all", default: "all" }
+      story: { description: "Which story (arctic, bering, barents, greenland, panama, methane, antarctic, cold, larsen), more than one with a comma, or all", default: "all" }
   schedule:
     - cron: '41 3 17 * *'          # the maps of now and the numbers of today
 permissions: { contents: write }
@@ -18,7 +18,7 @@ jobs:
         run: |
           python3 - "${{ inputs.story || 'all' }}" >> "$GITHUB_OUTPUT" <<'E'
           import json, sys
-          N = {"arctic": 8, "panama": 7, "methane": 5, "greenland": 5, "bering": 7, "barents": 7, "antarctic": 6, "cold": 5}; K = [k for k in N if sys.argv[1] == "all" or k in sys.argv[1].split(",")]
+          N = {"arctic": 8, "panama": 7, "methane": 5, "greenland": 5, "bering": 7, "barents": 7, "antarctic": 6, "cold": 5, "larsen": 6}; K = [k for k in N if sys.argv[1] == "all" or k in sys.argv[1].split(",")]
           print("parts=" + json.dumps([{"s": k, "n": n} for k in K for n in range(N[k])])); print("stories=" + json.dumps(K))
           E
   part:
