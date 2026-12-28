@@ -314,14 +314,14 @@
   };
 
   // all stories: the words, where the glowing point is, what the globe must have for it, and which maps to fetch at the start
-  const ALL = { arctic: { name: "The story of the Arctic", at: [0, 90], need: ["years", "ice", "warm"], make: arctic, film: 1, pre: [["years", "low"], ["age", "march"]], next: ["methane", "panama", "nino"] }, panama: { name: "The cold water that didn't come", at: [-79.3, 8.4], need: ["gulf"], make: panama, film: 0, pre: [["gulf", "normal"], ["gulf", "years"], ["gulf", "pair"]], next: ["nino", "arctic", "methane"] },
-    greenland: { name: "The island that gets lighter", at: [-41, 72], need: ["green", "ice"], make: greenland, film: 0, pre: [["green", "years"]], next: ["arctic", "panama", "methane"] },
-    bering: { name: "The door to the Pacific", at: [-169, 65.8], need: ["bering", "ice", "sea"], make: bering, film: 0, pre: [["bering", "march"]], next: ["barents", "arctic", "greenland"] },
-    barents: { name: "The Atlantic comes in", at: [38, 75], need: ["barents", "ice", "sea", "deep"], make: barents, film: 0, pre: [["barents", "march"]], next: ["bering", "arctic", "greenland"] },
+  const ALL = { arctic: { name: "The story of the Arctic", at: [0, 90], need: ["years", "ice", "warm"], make: arctic, film: 1, pre: [["years", "low"], ["age", "march"]], next: ["methane", "panama", "nino"] }, panama: { name: "The cold water that didn't come", at: [-79.3, 8.4], need: ["gulf"], make: panama, film: 1, pre: [["gulf", "normal"], ["gulf", "years"], ["gulf", "pair"]], next: ["nino", "arctic", "methane"] },
+    greenland: { name: "The island that gets lighter", at: [-41, 72], need: ["green", "ice"], make: greenland, film: 1, pre: [["green", "years"]], next: ["arctic", "panama", "methane"] },
+    bering: { name: "The door to the Pacific", at: [-169, 65.8], need: ["bering", "ice", "sea"], make: bering, film: 1, pre: [["bering", "march"]], next: ["barents", "arctic", "greenland"] },
+    barents: { name: "The Atlantic comes in", at: [38, 75], need: ["barents", "ice", "sea", "deep"], make: barents, film: 1, pre: [["barents", "march"]], next: ["bering", "arctic", "greenland"] },
     antarctic: { name: "The ice that turned", at: [0, -76], need: ["years", "ice"], make: antarctic, film: 0, pre: [["years", "low", "s"], ["years", "high", "s"]], next: ["arctic", "methane", "greenland"] },
     cold: { name: "The place that stayed cold", at: [-30, 55], need: ["warm", "sea"], make: cold, film: 0, pre: [["warm"]], next: ["barents", "greenland", "arctic"] },
     larsen: { name: "Thirty-five days", at: [-60.5, -65.5], need: ["larsen", "ice"], make: larsen, film: 0, pre: [["larsen", "days"]], next: ["antarctic", "greenland", "arctic"] },
-    methane: { name: "The gas you can't see", at: [123.35, -75.1], need: ["air"], make: methane, film: 0, pre: [], next: ["arctic", "panama", "nino"] } };
+    methane: { name: "The gas you can't see", at: [123.35, -75.1], need: ["air"], make: methane, film: 1, pre: [], next: ["arctic", "panama", "nino"] } };
 
   // every year of a place as a bar, up to the year on the map
   const HEAT = [[-3, "#1f3f9e"], [-1.5, "#2f7fc6"], [-.7, "#7dbde0"], [-.15, "#d3e6ee"], [.15, "#fae3c0"], [.7, "#f6b26b"], [1.5, "#e4603a"], [3, "#a81529"], [5, "#6e0a20"]], hex = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)), warmth = v => { let i = 0; while (i < HEAT.length - 2 && v > HEAT[i + 1][0]) i++; const [a, b] = [HEAT[i], HEAT[i + 1]], m = Math.max(0, Math.min(1, (v - a[0]) / (b[0] - a[0]))), p = hex(a[1]), q = hex(b[1]); return `rgb(${p.map((c, k) => Math.round(c + (q[k] - c) * m)).join()})`; };
