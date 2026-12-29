@@ -75,3 +75,8 @@ a.st-start { text-decoration: none; }
 .gl-day9 { position: absolute; top: 9.6rem; display: none; align-items: center; gap: .15rem; white-space: nowrap; background: rgba(5, 15, 26, .72); border-radius: 10px; padding: .15rem; font: 700 .92rem/1.2 Inter, system-ui, sans-serif; color: #fff; cursor: default; } .gl-day9.a { right: 34px; } .gl-day9.b { left: 34px; } .days9 .gl-day9 { display: flex; } .days9 b { display: none; }
 .gl-day9 button { border: 0; background: none; color: #ffb27d; font: 700 1.3rem/1 system-ui; width: 2rem; height: 2.1rem; border-radius: 8px; cursor: pointer; } .gl-day9 button:hover { background: rgba(255, 255, 255, .12); }
 @media (max-width: 640px) { .gl-day9 { top: 11.8rem; font-size: .76rem; } .gl-day9 button { width: 1.55rem; } .gl-day9.a { right: 25px; } .gl-day9.b { left: 25px; } }
+/* the menu of 29 December 2026: short, calm, everything else in folds */
+#moving .gl-tour { display: block; width: 100%; padding: .55rem .8rem; border: 0; border-radius: 10px; background: #ff7a3d; color: #0b1c2b; font: 700 .92rem Inter, system-ui, sans-serif; cursor: pointer; } #moving .gl-tour:hover { background: #ff9563; }
+.gl-looks { display: grid; gap: .4rem; } .gl-sub { color: #a6bccd; font-size: .78rem; font-weight: 600; } #moving .gl-marks { border-top: 0; margin-top: 0; padding-top: 0; }
+#moving .gl-more { justify-self: stretch; width: 100%; padding: .16rem 0; } .gl-more small { margin-left: .45rem; color: #a6bccd; font-size: .78rem; font-weight: 500; letter-spacing: 0; text-transform: none; } #moving .gl-soft { text-transform: none; letter-spacing: 0; font-size: .84rem; font-weight: 600; color: #8fd0ee; margin-top: 0; }
+#moving .gl-more[hidden] { display: none; }
