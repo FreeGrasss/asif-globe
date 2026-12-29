@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>The weather film of the day | ASIF Charts</title>
+<link rel="icon" href="https://asif-charts.github.io/favicon.ico">
+<style>
+/* A page for Freegrass alone (30 December 2026): the newest weather film, ready for YouTube. Everything comes from the release "weather" of this repository (tools/film/daily.py). */
+:root { --ink: #0e2233; --muted: #5b7083; --blue: #0b6a99; --hot: #f0502d; --paper: #f7fafc; }
+* { box-sizing: border-box; } body { margin: 0; background: var(--paper); color: var(--ink); font: 17px/1.55 Inter, system-ui, sans-serif; } main { max-width: 980px; margin: 0 auto; padding: 1.6rem 1.2rem 4rem; }
+h1 { font-size: 1.9rem; letter-spacing: -.02em; margin: 0 0 .2rem; } p { margin: .4rem 0; } .soft { color: var(--muted); font-size: .95rem; } video { width: 100%; aspect-ratio: 16 / 9; background: #0a1b2b; border-radius: 12px; margin: 1rem 0; display: block; }
+.big { display: inline-block; background: var(--hot); color: #fff; font-weight: 700; font-size: 1.15rem; text-decoration: none; padding: .8rem 1.5rem; border-radius: 10px; margin: .2rem .5rem .6rem 0; } .big:hover { background: #d8431f; } button, .small { font: inherit; font-size: .95rem; font-weight: 600; color: var(--blue); background: #fff; border: 1px solid #c9d7e2; border-radius: 8px; padding: .4rem .9rem; cursor: pointer; text-decoration: none; display: inline-block; } button:hover, .small:hover { background: #eaf3f8; }
+section { background: #fff; border: 1px solid #dce6ee; border-radius: 12px; padding: 1rem 1.2rem; margin-top: 1rem; } section h2 { font-size: 1.05rem; margin: 0; } .head { display: flex; justify-content: space-between; align-items: center; gap: 1rem; } pre { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; font-size: .97rem; margin: .7rem 0 0; } .old { color: var(--hot); font-weight: 600; } [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <h1 id="title">The weather film of the day</h1>
+  <p class="soft" id="made">Looking for the newest film…</p>
+  <p class="old" id="old" hidden></p>
+  <div id="film" hidden>
+    <video id="v" controls preload="none" playsinline></video>
+    <a class="big" id="get">Download the film</a> <a class="small" id="pic">The picture</a>
+    <section><div class="head"><h2>Title</h2><button data-copy="t">Copy</button></div><pre id="t"></pre></section>
+    <section><div class="head"><h2>Text</h2><button data-copy="x">Copy</button></div><pre id="x"></pre></section>
+    <p class="soft">YouTube takes the title from the name of the file, so mostly you only need the text.</p>
+  </div>
+</main>
+<script>
+(async () => {
+  const $ = i => document.getElementById(i), WHERE = "https://github.com/FreeGrasss/asif-globe/releases/tag/weather"; let r;
+  try { const q = await fetch("https://api.github.com/repos/FreeGrasss/asif-globe/releases/tags/weather", { cache: "no-cache" }); if (!q.ok) throw q.status; r = await q.json(); } catch (e) { $("made").innerHTML = `GitHub doesn't answer right now. The film is also <a href="${WHERE}">here</a>.`; return; }
+  const films = r.assets.filter(a => a.name.endsWith(".mp4") && a.state === "uploaded").sort((a, b) => b.created_at.localeCompare(a.created_at)), f = films[0]; if (!f) { $("made").textContent = "The first film is being made. Come back in an hour."; return; }
+  const body = r.body.replace(/\r/g, ""), box = n => (body.match(new RegExp(`\\*\\*${n}\\*\\*\\n\`\`\`\\n([\\s\\S]*?)\\n\`\`\``)) || [])[1] || "", made = body.match(/Made (\d{4}-\d\d-\d\d) (\d\d:\d\d) UTC/), when = made ? new Date(`${made[1]}T${made[2]}:00Z`) : new Date(f.created_at), age = (Date.now() - when) / 36e5;
+  $("title").textContent = box("Title") || "The weather film of the day"; $("t").textContent = box("Title"); $("x").textContent = box("Text");
+  $("made").textContent = `Made ${when.toLocaleString("en-GB", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })} (your time) · ${Math.round(f.size / 1e6)} MB`;
+  if (age > 30) { $("old").hidden = false; $("old").textContent = `This film is ${Math.round(age / 24)} days old: something went wrong with the new one.`.replace("1 days", "a day"); }
+  $("get").href = f.browser_download_url; $("v").src = f.browser_download_url; const p = r.assets.find(a => a.name === f.name.replace(".mp4", ".jpg")); if (p) { $("pic").href = p.browser_download_url; $("v").poster = p.browser_download_url; } else $("pic").hidden = true; $("film").hidden = false;
+  addEventListener("click", async e => { const b = e.target.closest("[data-copy]"); if (!b) return; try { await navigator.clipboard.writeText($(b.dataset.copy).textContent); b.textContent = "Copied"; } catch (x) { const s = getSelection(), g = document.createRange(); g.selectNodeContents($(b.dataset.copy)); s.removeAllRanges(); s.addRange(g); b.textContent = "Press Ctrl+C"; } setTimeout(() => { b.textContent = "Copy"; }, 2000); });
+})();
+</script>
+</body>
+</html>

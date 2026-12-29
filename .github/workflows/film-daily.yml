@@ -1,0 +1,49 @@
+name: The weather film of the day
+# Freegrass, 29 December 2026: "Can you make them automatically every day now with the new graphics? Then I just need to upload it and I can stop the task on my pc." (tools/film/daily.py)
+# Two films a day: one after 05:00 UTC, one after 17:00 UTC. GitHub starts planned jobs hours late and skips most of them, so it is asked often, and also after every run of "The globe"; the job "due" stops in a few seconds when the film is there.
+# The film is with the releases (tag "weather"): no room of the website. The page with the buttons: https://freegrasss.github.io/asif-globe/daily/
+on:
+  schedule: [{ cron: "9,39 * * * *" }]
+  workflow_run: { workflows: ["The globe"], types: [completed] }
+  workflow_dispatch:
+    inputs:
+      most: { description: "Only so many pictures, for a test (nothing is published)", default: "" }
+permissions: { contents: write }
+concurrency: { group: film-daily, cancel-in-progress: false }
+jobs:
+  due:
+    runs-on: ubuntu-latest
+    outputs: { go: "${{ steps.d.outputs.go }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - id: d
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then a=yes; else a=$(python3 tools/film/daily.py due); fi; echo "a new film: $a"; echo "go=$a" >> "$GITHUB_OUTPUT"
+  film:
+    needs: due
+    if: needs.due.outputs.go == 'yes'
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -q numpy pillow eccodes playwright && sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-inter >/dev/null
+      - name: The newest maps of NOAA (when that fails, those of the website)
+        run: timeout 1500 python globe.py weather || { echo "::warning::the maps of the website are used"; rm -rf site; }
+      - name: The film
+        env: { MOST: "${{ inputs.most }}" }
+        run: python tools/film/daily.py make out && ls -la out
+      - if: inputs.most
+        uses: actions/upload-artifact@v4
+        with: { name: film-test, path: out, retention-days: 2 }
+      - if: ${{ !inputs.most }}
+        name: To the releases, and what is older than two films away
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          gh release view weather >/dev/null 2>&1 || gh release create weather --title "The weather film of the day" --notes "The first film is being made." --latest=false
+          gh release upload weather out/*.mp4 out/*.jpg --clobber
+          gh release edit weather --notes-file out/notes.md
+          new=$(basename out/*.mp4 .mp4)
+          gh release view weather --json assets --jq '.assets | sort_by(.createdAt) | reverse | .[].name' | grep '\.mp4$' | grep -v "^$new\.mp4$" | tail -n +2 | while read -r f; do gh release delete-asset weather "$f" -y; gh release delete-asset weather "${f%.mp4}.jpg" -y || true; done
