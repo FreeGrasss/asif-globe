@@ -39,8 +39,9 @@ OVER = """(c, h, a, z, now, T) => { const x = c.getContext("2d"), W = c.width, H
 
 def page(p, size, marks=MARKS, view=VIEW):
     """the weather map of the website, on a page that nobody sees, with the code of this repository and the maps that were just made"""
+    # what is changed in it for the film: always the fine maps, a line round the ice that YouTube does not lose, the title, and a few handles
     js = (ROOT / "test/globe.js").read_text() if (ROOT / "test/globe.js").exists() else web(f"{FROM}test/globe.js?f={time.time()}").decode()
-    for a, b in (("SHARP = 1.8", "SHARP = .1"), ("clamp(e * .6, 0., 1.)", "clamp((e - 1.4) * .6, 0., 1.)"),      # the fine maps, and a line round the ice that YouTube does not lose ('n: "Temperature", u: "°C", src: GFS, set: "", ch: 0, r: "t"', 'n: "Arctic weather", u: "°C", src: GFS, set: "", ch: 0, r: "t"'),
+    for a, b in (("SHARP = 1.8", "SHARP = .1"), ("clamp(e * .6, 0., 1.)", "clamp((e - 1.4) * .6, 0., 1.)"), ('n: "Temperature", u: "°C", src: GFS, set: "", ch: 0, r: "t"', 'n: "Arctic weather", u: "°C", src: GFS, set: "", ch: 0, r: "t"'),
                  ("window.asifMap = { here,", "window.asifFilmDay = { t0: W0.t0 }; window.asifMap = { whole, aim: b => { zoom = b[2]; face(b); if (PR.box) pan = [0, 0]; }, hour: h => { t = h; }, stop: () => { busy = true; }, load, ends: () => [from, to], tracks: () => WM.hl.map(q => [q.k, q.at.map(c => [WM.at[c[0]], (c[1] + 540) % 360 - 180, c[2], c[3]])]), run: () => WM.run, here,")):
         assert js.count(a) == 1, a; js = js.replace(a, b)
     b = p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist", "--force-color-profile=srgb"]); g = b.new_page(viewport={"width": 1400, "height": 900}); bad = []; g.on("pageerror", lambda e: bad.append(str(e)[:300])); g.set_default_timeout(400000)
