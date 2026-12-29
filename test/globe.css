@@ -83,3 +83,4 @@ a.st-start { text-decoration: none; }
 /* one globe, two sides: Ice and Weather */
 #moving .gl-mode { margin-bottom: .2rem; } #moving .gl-mode button { font-weight: 700; font-size: .92rem; padding: .42rem .2rem; }
 #moving[data-mode=ice] :is([data-fold=Weather], [data-in=Weather], [data-fold=More], [data-in=More], [data-fold=Sky], [data-in=Sky], [data-fold=Air], [data-in=Air]), #moving[data-mode=weather] :is([data-fold=Ice], [data-in=Ice]) { display: none !important; }
+#moving .gl-lost { z-index: 30; top: 38%; font-weight: 600; line-height: 1.6; } #moving .gl-lost button { margin-top: .7rem; padding: .5rem 1.1rem; border: 0; border-radius: 999px; background: #ff7a3d; color: #0b1c2b; font: 700 .95rem Inter, system-ui, sans-serif; cursor: pointer; }
