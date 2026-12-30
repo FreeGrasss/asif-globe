@@ -71,11 +71,12 @@ def holes(H, L):
 def warmth(H, L, shape):
     """Where the sea is warmer than 3 degrees there is no ice: along every coast the satellite sees a little ice that isn't there (Denmark, Iceland, the Baltic), because a dot of 3 km has land in it. The institutes take that away
     with the temperature of the sea too. NOAA OISST v2.1, a quarter of a degree, one map for every three days; beside the coast the nearest water within 60 km counts, lakes further away stay as they were"""
-    import netCDF4 as nc; from ice import fetch; box = W / "warm"; box.mkdir(exist_ok=True); base = "https://www.ncei.noaa.gov/data/sea-surface-temperature-optimum-interpolation/v2.1/access/avhrr"; want = sorted({third(d) for d in L}); at = None
+    import netCDF4 as nc; from ice import fetch; box = W / "warm"; box.mkdir(exist_ok=True); base = "https://www.ncei.noaa.gov/data/sea-surface-temperature-optimum-interpolation/v2.1/access/avhrr"; want = sorted({third(d) for d in L}); at = None; lock = __import__("threading").Lock()
     def get(t):
         for early in (False, True):
-            try: x = nc.Dataset("x", memory=fetch(f"{base}/{t:%Y%m}/oisst-avhrr-v02r01.{t:%Y%m%d}{'_preliminary' * early}.nc", tries=2)); a = np.ma.filled(np.squeeze(x["sst"][:]).astype(np.float32), np.nan); x.close(); return a
-            except Exception: pass
+            try: raw = fetch(f"{base}/{t:%Y%m}/oisst-avhrr-v02r01.{t:%Y%m%d}{'_preliminary' * early}.nc", tries=2)
+            except Exception: continue
+            with lock: x = nc.Dataset("x", memory=raw); a = np.ma.filled(np.squeeze(x["sst"][:]).astype(np.float32), np.nan); x.close(); return a      # one at a time: netCDF4 falls over when two threads read together (30 December 2026)
     def one(n):
         p = box / f"{H}{n}.png"
         if p.exists(): return
