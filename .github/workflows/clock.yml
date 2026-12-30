@@ -1,0 +1,23 @@
+name: The clock
+# GitHub starts planned jobs hours late and skips most of them, however many lines a plan has (on 30 December 2026 nothing was started between 04:00 and 14:00 UTC).
+# So this job keeps the time itself: it waits, starts the others, and then starts itself again. The waiting is done by GitHub, not by a computer: the environment "hourly" (Settings, Environments) has a wait timer of 45 minutes.
+# Freegrass gave his OK on 30 December 2026. Without that timer it stops by itself after one round (the check of 35 minutes). When the chain breaks, the plan or one of the other jobs starts it again; there is never more than one that waits.
+on:
+  workflow_dispatch:
+  workflow_run: { workflows: ["The globe", "The weather film of the day"], types: [completed] }
+  schedule:
+    - cron: "27 * * * *"
+permissions: { contents: read, actions: write }
+concurrency: { group: clock, cancel-in-progress: false }
+jobs:
+  tick:
+    runs-on: ubuntu-latest
+    environment: hourly
+    timeout-minutes: 5
+    steps:
+      - env: { GH_TOKEN: "${{ github.token }}", GH_REPO: "${{ github.repository }}" }
+        run: |
+          last=$(gh api "repos/$GH_REPO/actions/workflows/clock.yml/runs?status=success&per_page=1" --jq '.workflow_runs[0].updated_at // "2026-01-01T00:00:00Z"'); age=$(( ($(date -u +%s) - $(date -u -d "$last" +%s)) / 60 )); echo "the last tick was $age minutes ago"
+          if [ "$age" -lt 35 ]; then echo "too soon: is there no wait timer on the environment hourly?"; exit 0; fi
+          gh workflow run film-daily.yml --ref main -f clock=true      # it looks whether a film or the maps are due
+          gh workflow run clock.yml --ref main

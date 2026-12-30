@@ -16,6 +16,7 @@ on:
   workflow_run: { workflows: ["The globe"], types: [completed] }
   workflow_dispatch:
     inputs:
+      clock: { description: "Started by the clock: only when a film is due", type: boolean, default: false }
       most: { description: "Only so many pictures, for a test (nothing is published)", default: "" }
 permissions: { contents: write, actions: write }
 concurrency: { group: film-daily, cancel-in-progress: false }
@@ -28,9 +29,9 @@ jobs:
       - id: d
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then a=yes; else a=$(python3 tools/film/daily.py due); fi; echo "a new film: $a"; echo "go=$a" >> "$GITHUB_OUTPUT"
+          if [ "${{ github.event_name }}" = "workflow_dispatch" -a "${{ inputs.clock }}" != "true" ]; then a=yes; else a=$(python3 tools/film/daily.py due); fi; echo "a new film: $a"; echo "go=$a" >> "$GITHUB_OUTPUT"
       - name: The maps of the globe, when GitHub has forgotten to start them
-        if: github.event_name == 'schedule'
+        if: github.event_name == 'schedule' || inputs.clock
         continue-on-error: true
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |

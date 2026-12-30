@@ -9,7 +9,7 @@ on:
       again: { description: "Only publish once more, with the maps of this run (its number)", default: "" }
   push:
     branches: [main]
-    paths: ["globe.py", "ice.py", "icemove.py", "carry.py", "test/**", "stories/**", "daily/**", ".github/workflows/globe.yml"]
+    paths: ["globe.py", "ice.py", "icemove.py", "arctic.py", "carry.py", "test/**", "stories/**", "daily/**", ".github/workflows/globe.yml"]
 permissions:
   contents: read
   actions: read
@@ -90,6 +90,9 @@ jobs:
           fi
           test -f site/ice/ice.json || { echo "::error::no ice maps at all: the site stays as it is"; exit 1; }
       - run: python carry.py
+      - name: The forecast of the Arctic as a story (arctic.py)
+        run: |
+          pip install -q numpy pillow scipy opencv-python-headless; timeout 300 python arctic.py show || { echo "::warning::no new forecast story, the last one stays"; curl -sf https://freegrasss.github.io/asif-globe/arctic.json -o site/arctic.json || true; }
       - run: mkdir -p site/ice/age && cp age/* site/ice/age/ ; cp -r test stories daily site/      # the test page of the new globe, not on the website
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
