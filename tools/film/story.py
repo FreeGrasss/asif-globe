@@ -2,7 +2,8 @@
 The page is not filmed while it plays: its clock is moved one picture at a time, so the film is smooth however slow the machine is (the same way as tools/film/elnino.py in asif-charts.github.io).
   python story.py part <story> <chapter> <out.mp4> [most]     one chapter, from the live website
   python story.py join <story> <folder> <out.mp4>             title, chapters and the end
-Workflow "Films of the stories". The words that only make sense on the website have a version for the film ("film" beside "x" in story.js)"""
+Workflow "Films of the stories". The words that only make sense on the website have a version for the film ("film" beside "x" in story.js).
+The stops ("Your turn", yours: 1) are left out (window.asifFilm): Freegrass, 30 December 2026: "we still need a good standard story without interactivity"."""
 import glob, os, subprocess, sys, datetime
 from playwright.sync_api import sync_playwright
 W, H, S, FPS = 1280, 720, 1.5, 30      # 1920 x 1080, with letters that can be read at the back of a classroom
@@ -30,7 +31,7 @@ TITLES = {"tour": ("Our tiny blue ball", "A tour of the globe: what you can do w
           "without": ("The world without us", "How we know that it is people", "The maps: CMIP6, twelve climate models. Measured: Forster and others, 2026. The sun: NASA. The air high up: Santer and others, 2023. The volcanoes: US Geological Survey. IPCC, 2021."),
           "dial": ("The dial", "The report of the IPCC, told by one number", "The maps: Atlas of the IPCC, 2021. The report: IPCC, 2021. The Earth now: Forster and others, 2026. The policies: United Nations, Emissions Gap Report, 2025 and 2026. The past: NASA GISTEMP."),
           "power": ("Power from the sky", "Electricity from the sun and the wind, since 2000", "The countries: Ember, by way of Our World in Data. The prices: IRENA, 2026. The solutions: IPCC, 2022. The policies: United Nations, Emissions Gap Report, 2025 and 2026."),
-          "bed": ("The land under the sea", "What you see when the water goes down", "The floor: NOAA ETOPO 2022. The ice age: Farmer and others, 2023; Hijma and others, 2025. The ridges: NOAA Ocean Exploration. How much is measured: Seabed 2030. IPCC, 2021."),
+          "bed": ("The land under the sea", "A dive to the tallest mountain, the deepest trench and the floor of the Arctic", "The floor: NOAA ETOPO 2022 and GEBCO 2020, heights drawn larger. The ice age: Farmer and others, 2023; Hijma and others, 2025. The ridges: NOAA Ocean Exploration. Mauna Kea: USGS. The Challenger Deep: Greenaway and others, 2021. The Fram Strait: Smedsrud and others, 2017. How much is measured: Seabed 2030. IPCC, 2021."),
           "aral": ("The corner that stayed", "The Aral Sea, every summer since 2000", "The pictures: NASA, MODIS. The story: NASA Earth Observatory. The fish and the water: Government of Kazakhstan, 2026."),
           "larsen": ("Thirty-five days", "The ice shelf that broke in 2002", "The pictures: NASA, MODIS. The break-up: NSIDC and NASA Earth Observatory. The glaciers: Rignot and others, 2004; Ochwat and others, 2025."),
           "greenland": ("The island that gets lighter", "Greenland, weighed by satellites since 2002", "The ice: NASA JPL, GRACE and GRACE-FO. 2017 to 2019: Sasgen and others, 2020. The seas: IPCC, 2021."),
@@ -45,7 +46,7 @@ def part(story, n, out, most=0):
         b = p.chromium.launch(executable_path="/usr/bin/google-chrome", args=ARGS); g = b.new_context(viewport={"width": W, "height": H}, device_scale_factor=S).new_page(); bad = []; g.on("pageerror", lambda e: bad.append(str(e))); g.add_init_script(CLOCK)
         g.route("**/*goatcounter*/**", lambda r: r.abort()); g.route("**gc.zgo.at/**", lambda r: r.abort())      # this is not a visitor
         here = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "test")                # the words and the code of this repository, also when the website does not have them yet
-        for n9 in ("story.js", "globe.js", "globe.css"): g.route(f"**/asif-globe/test/{n9}*", (lambda f9: lambda r: r.fulfill(path=f9, headers={"Access-Control-Allow-Origin": "*"}))(os.path.join(here, n9)))
+        for n9 in ("story.js", "globe.js", "globe.css", "deep.js"): g.route(f"**/asif-globe/test/{n9}*", (lambda f9: lambda r: r.fulfill(path=f9, headers={"Access-Control-Allow-Origin": "*"}))(os.path.join(here, n9)))
         if os.environ.get("SERVE"): exec(open(os.environ["SERVE"]).read(), {"g": g})
         
         for go in range(4):                                                                            # twenty machines ask at the same moment, so one of them sometimes has to wait
