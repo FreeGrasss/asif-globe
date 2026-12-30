@@ -9,8 +9,17 @@ import base64, datetime as dt, json, math, os, re, subprocess, sys, time, urllib
 from pathlib import Path
 HERE = Path(__file__).resolve().parent; ROOT = HERE.parent.parent; SITE = ROOT / "site"; FROM = "https://freegrasss.github.io/asif-globe/"; PAGE = "https://asif-charts.github.io/weather.html"; REPO = "FreeGrasss/asif-globe"; TAG = "weather"
 W, H, FPS, SPEED, ROUNDS = 2560, 1440, 30, 6, 3      # SPEED: hours of weather in a second, the same as on the globe
-VIEW = [-45, 82, 1.58]; MARKS = "air-hl-ice"; START, REST = .7, 1.3      # seconds that the clock stands still at the beginning and at the end; the wind goes on
+VIEW = [-45, 91.9, 2.964]; MARKS = "air-hl-ice"; START, REST = .7, 1.3      # seconds that the clock stands still at the beginning and at the end; the wind goes on
+# VIEW is that of Freegrass's own videos (30 December 2026: "zoomed out way too much... I'd like it to be the same"): earth.nullschool.net, orthographic=-45.05,89.62,1003 in a window of 1280 by 720, of which he kept the upper 640 and put a black edge above and below.
+# So the Earth has a radius of 1003 / 1280 of the width, and the North Pole stands 787 pixels from the top of 1440. A latitude above 90 looks past the Pole, with Greenland still down.
 now = dt.datetime.now(dt.timezone.utc).replace(tzinfo=None)
+
+
+def seen(lo, la, view=VIEW):
+    """is this place in the picture, clear of the bars at the top and the bottom? The words may only speak of what the film shows"""
+    r = math.radians; a, b, L, B = r(view[0]), r(view[1]), r(lo), r(la); p = (math.cos(B) * math.cos(L), math.cos(B) * math.sin(L), math.sin(B)); R = min(W, H) * .47 * view[2]; u = max(11, min(H / 34, W / 27))
+    x, y, z = (sum(q * w for q, w in zip(p, e)) for e in ((-math.sin(a), math.cos(a), 0), (-math.sin(b) * math.cos(a), -math.sin(b) * math.sin(a), math.cos(b)), (math.cos(b) * math.cos(a), math.cos(b) * math.sin(a), math.sin(b))))
+    return z > 0 and abs(x) * R < W / 2 - 1.5 * u and y * R < H / 2 - 2.4 * u and -y * R < H / 2 - 3.6 * u
 
 
 def web(url, t=60):
@@ -72,7 +81,7 @@ def page(p, size, marks=MARKS, view=VIEW):
 
 def stills(folder, hours=(2, 40, 90)):
     from playwright.sync_api import sync_playwright
-    folder = Path(folder); folder.mkdir(parents=True, exist_ok=True); looks = {"edge": (MARKS, VIEW), "near": (MARKS, [-45, 77, 1.8]), "far": (MARKS, [-45, 84, 1.45]), "veil": ("air-hl-veil", VIEW), "iso": ("air-hl-ice-iso", VIEW)}
+    folder = Path(folder); folder.mkdir(parents=True, exist_ok=True); looks = {"edge": (MARKS, VIEW), "wide": (MARKS, [-45, 82, 1.58]), "veil": ("air-hl-veil", VIEW), "iso": ("air-hl-ice-iso", VIEW)}
     with sync_playwright() as p:
         for name in (os.environ.get("LOOK") or "edge").split(","):
             m, v = looks[name]; t0 = time.time(); b, g, a, z, mid, bad = page(p, (W, H), m, v); print(name, "ready after", round(time.time() - t0), "s", flush=True)
@@ -102,11 +111,11 @@ def place(la, lo):
 def words(a, z, mid, run, t0, tracks):
     """Title and text. The sentences are fixed; the numbers are those of the highs and lows in the film itself. tracks: [kind, [[hour, longitude, latitude, hPa], ...]]"""
     T = lambda h: t0 + dt.timedelta(hours=h); d = lambda t: f"{t:%b} {t.day}"; A, Z = T(a), T(z); title = f"Arctic Weather Forecast ({d(A)} - {d(Z)}, {Z.year})"
-    when = lambda h: f"{'on' if h <= mid else 'expected on'} {T(h):%A} {T(h).day} {T(h):%B} around {T(h):%H} UTC"; say = []; best = lambda kind, south, sign: min((c for k, q in tracks if k == kind for c in q if c[2] >= south), key=lambda c: sign * c[3], default=None)
-    low, top, high = best("L", 50, 1), best("L", 70, 1), best("H", 55, -1)
-    if low: say.append(f"The deepest low of these days: {low[3]} hPa {place(low[2], low[1])}, {when(low[0])}.")
+    when = lambda h: f"{'on' if h <= mid else 'expected on'} {T(h):%A} {T(h).day} {T(h):%B} around {T(h):%H} UTC"; say = []; best = lambda kind, south, sign: min((c for k, q in tracks if k == kind for c in q if c[2] >= south and seen(c[1], c[2])), key=lambda c: sign * c[3], default=None)
+    low, top, high = best("L", 40, 1), best("L", 70, 1), best("H", 40, -1)
+    if low: say.append(f"The deepest low in this film: {low[3]} hPa {place(low[2], low[1])}, {when(low[0])}.")
     if top and top != low: say.append(f"The deepest one north of 70°N: {top[3]} hPa {place(top[2], top[1])}, {when(top[0])}.")
-    if high: say.append(f"The highest pressure: {high[3]} hPa {place(high[2], high[1])}, {when(high[0])}.")
+    if high: say.append(f"The highest pressure in it: {high[3]} hPa {place(high[2], high[1])}, {when(high[0])}.")
     text = f"""A high-resolution tracking of the latest Arctic weather patterns across the polar region: two days back and five days ahead.
 
 {" ".join(say)}
@@ -145,7 +154,7 @@ def make(folder):
         b, g, a, z, mid, bad = page(p, (W, H)); v = VIEW; run = dt.datetime.fromisoformat(g.evaluate("asifMap.run()").replace("Z", "")[:16]); t0 = dt.datetime.fromtimestamp(g.evaluate("asifFilmDay.t0") / 1000, dt.timezone.utc).replace(tzinfo=None); tracks = g.evaluate("asifMap.tracks()")
         if z - a < 150 or (now - run).total_seconds() > 30 * 3600: raise SystemExit(f"these maps are not good enough for a film: {z - a} hours, run {run}")
         n = round((z - a) / SPEED * FPS); hours = [a] * round(START * FPS) + [a + (z - a) * k / n for k in range(1, n + 1)] + [z] * round(REST * FPS); step = "([h, v, m, o]) => P(h, v, m, o)"
-        lows = [c for k, q in tracks if k == "L" for c in q if c[2] >= 55 and mid <= c[0] <= z - 6]; shot = min(lows, key=lambda c: c[3])[0] + 2 if lows else mid + 24; title, text = words(a, z, mid, run, t0, tracks)
+        lows = [c for k, q in tracks if k == "L" for c in q if seen(c[1], c[2]) and mid <= c[0] <= z - 6]; shot = min(lows, key=lambda c: c[3])[0] + 2 if lows else mid + 24; title, text = words(a, z, mid, run, t0, tracks)
         for k in range(60): g.evaluate(step, [a, v, 2, 0])
         round1 = folder / "round.mp4"; f = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "image2pipe", "-c:v", "mjpeg", "-framerate", str(FPS), "-i", "-", "-vf", "scale=in_range=pc:out_range=tv:in_color_matrix=bt601:out_color_matrix=bt709,format=yuv420p", "-c:v", "libx264", "-preset", "medium", "-crf", "20", "-maxrate", "26M", "-bufsize", "52M", "-g", "60", "-bf", "2", "-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709", str(round1)], stdin=subprocess.PIPE); cover = None
         most = int(os.environ.get("MOST") or 0)                                                        # a short piece, for a test
