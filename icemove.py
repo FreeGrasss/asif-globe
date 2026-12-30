@@ -38,11 +38,29 @@ def files(H, now):
         except ftplib.error_perm: pass
     want = sorted(names)[-(DAYS if H == "n" else 36):]; box = W / H; box.mkdir(exist_ok=True)
     for p in box.glob("*.tiff"):
-        if p.stem not in want: p.unlink()
+        if p.stem < want[0]: p.unlink(); p.with_suffix(".bremen").unlink(missing_ok=True)
     for d in want:
-        p = box / f"{d}.tiff"
+        p = box / f"{d}.tiff"; lent = p.with_suffix(".bremen")
+        if lent.exists():      # AWI has filled its hole: away with what we borrowed
+            for q in (lent, p, *box.glob(f"{d}_*.npz"), *box.glob(f"*_{d}.npz")): q.unlink(missing_ok=True)
         if not p.exists(): b = io.BytesIO(); f.retrbinary("RETR " + names[d], b.write); p.write_bytes(b.getvalue())
     f.close(); return want
+def holes(H, L):
+    """days that AWI does not have (19 October to 17 November 2026, for instance): the map of Bremen, from the same satellite and on the same grid, but with hardly any leads in it. Gives back which days these are"""
+    import netCDF4 as nc, tifffile; from ice import BREMEN, fetch; day = lambda q: D.datetime.strptime(q, "%Y%m%d"); all_ = [(day(L[0]) + D.timedelta(days=k)).strftime("%Y%m%d") for k in range((day(L[-1]) - day(L[0])).days)]; gap, lists = [], {}
+    for d in (q for q in all_ if q not in L):
+        p = W / H / f"{d}.tiff"
+        try:
+            if not p.exists():
+                y = d[:4]
+                if y not in lists: lists[y] = {m[1]: m[0] for m in re.finditer(rf"asi-AMSR2-{H}3125-(\d{{8}})-v[\d.]+\.nc", fetch(f"{BREMEN}{H}3125/netcdf/{y}/").decode("utf8", "ignore"))}
+                x = nc.Dataset("x", memory=fetch(f"{BREMEN}{H}3125/netcdf/{y}/{lists[y][d]}", tries=3)); z = np.ma.filled(x["z"][:].astype(np.float32), np.nan); Y = np.array(x["y"][:]); x.close(); z = z[::-1] if Y[1] > Y[0] else z
+                if z.shape != read(H, L[0]).shape or np.isfinite(z).mean() < .1: raise ValueError("another shape, or empty")
+                tifffile.imwrite(p, np.where(np.isfinite(z), np.clip(np.round(z), 0, 100), 255).astype(np.uint8), compression="zlib"); p.with_suffix(".bremen").write_text("")
+            gap.append(d)
+        except Exception as e: print("no map for", H, d, repr(e)[:120], flush=True)
+    if gap: print(H, len(gap), "days borrowed from Bremen:", gap[0], "to", gap[-1], flush=True)
+    return gap
 def read(H, d): import tifffile; return tifffile.imread(W / H / f"{d}.tiff")
 def forms(a):
     """the small forms in the ice: what is more open than its surroundings"""
@@ -125,9 +143,9 @@ def maker(H, at, Z, M, land, fine, redo):
         return d
     return day, from_, near
 def main(H, now):
-    t0 = time.time(); L = files(H, now); at = {d: D.datetime.strptime(d, "%Y%m%d") + D.timedelta(hours=18) for d in L}
+    t0 = time.time(); L = files(H, now); gap = set(holes(H, L) if H == "n" else []); L = sorted({*L, *gap}); at = {d: D.datetime.strptime(d, "%Y%m%d") + D.timedelta(hours=18) for d in L}
     if len(L) < 12 or (now - at[L[-1]]).days > 6: raise SystemExit(f"{H}: only {len(L)} files, last {L[-1:]}")
-    pairs = [(H, a, b) for a, b in zip(L, L[1:]) if (at[b] - at[a]).days == 1]
+    pairs = [(H, a, b) for a, b in zip(L, L[1:]) if (at[b] - at[a]).days == 1 and not {a, b} & gap]
     with ProcessPoolExecutor(4) as ex: Z = {d: (z.astype(complex), f) for d, z, f in ex.map(step, pairs)}
     for p in (W / H).glob("*_*.npz"):
         if p.stem.split("_")[0] not in L: p.unlink()
@@ -145,7 +163,11 @@ def main(H, now):
     z, w, m = (np.array(q) for q in zip(*use)); one = (z[m] * np.conj(w[m])).sum() / (np.abs(w[m]) ** 2).sum(); G = lambda q: nd.gaussian_filter(q.real, 5) + 1j * nd.gaussian_filter(q.imag, 5) if np.iscomplexobj(q) else nd.gaussian_filter(q.astype(float), 5)
     n, sw, sz, sww, szw = G(m.sum(0)) + 1e-6, G((m * w).sum(0)), G((m * z).sum(0)), G((m * np.abs(w) ** 2).sum(0)), G((m * z * np.conj(w)).sum(0)); hold = .15 * sww + 1; A = (szw - sz * np.conj(sw) / n + one * hold) / (sww - np.abs(sw) ** 2 / n + hold); B = (sz - A * sw) / n; B[n < .05] = 0
     print(H, "%.1f%% of the wind, turned %.0f degrees, explains %.2f, from %d days" % (abs(one) / .864, np.degrees(np.angle(one)), 1 - (np.abs(z - A * w - B)[m] ** 2).sum() / (np.abs(z)[m] ** 2).sum(), len(use)), flush=True)
-    from ice import D as BOX, state; M = BOX / "m"; (M / "way").mkdir(parents=True, exist_ok=True); show = L[-SHOW:]; day, from_, near = maker(H, at, Z, M, land, L[-FINE:], L[-4:])
+    for d0, d1 in zip(L, L[1:]):      # where a day is borrowed there are no leads to follow: there the wind says how far the ice went (as good as the pattern beside the buoys, a little slower: 1.1)
+        if {d0, d1} & gap and (at[d1] - at[d0]).days == 1:
+            q = wind.way(A, B, at[d0], at[d1])
+            if q is not None: Z[d0] = (q * 1.1, np.zeros(2))
+    from ice import D as BOX; M = BOX / "m"; (M / "way").mkdir(parents=True, exist_ok=True); show = L[-SHOW:]; day, from_, near = maker(H, at, Z, M, land, L[-FINE:], L[-4:])
     with ThreadPoolExecutor(4) as ex: done = list(ex.map(day, show))
     # how far the ice went: every six hours
     c = 2 * LIM / NW; j, i = np.indices((NW, NW)); px, py = -LIM + c * (i + .5), CY[H] + LIM - c * (j + .5); gy, gx = ((Y0[H] - py) / 3.125 - .5 - K // 2) / K, ((px - X0[H]) / 3.125 - .5 - K // 2) / K; small = lambda q: (lambda g: g(q.real) + 1j * g(q.imag))(lambda r: nd.map_coordinates(r, [gy, gx], order=1, mode="nearest"))
