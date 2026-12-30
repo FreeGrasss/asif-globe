@@ -1,0 +1,23 @@
+name: The ice of the years behind us (by hand)
+# Freegrass, 30 December 2026: "Lets first get all that leads data from as far back as we can". tools/icemove/history.py, a job a year, three at a time so that AWI's server hardly notices. The results are with the releases (tag ice-history): no room of the website.
+on:
+  workflow_dispatch:
+    inputs:
+      pole: { description: "n or s", default: "n" }
+      years: { description: "as a list", default: "[2026, 2025, 2024, 2023, 2022, 2021, 2020, 2019, 2018, 2017, 2016, 2015, 2014, 2013, 2012]" }
+permissions: { contents: write }
+jobs:
+  year:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy: { fail-fast: false, max-parallel: 3, matrix: { year: "${{ fromJSON(inputs.years) }}" } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -q numpy pillow scipy tifffile imagecodecs opencv-python-headless
+      - run: python tools/icemove/history.py ${{ inputs.pole }} ${{ matrix.year }}
+      - env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          gh release view ice-history >/dev/null 2>&1 || gh release create ice-history --title "The ice day by day since 2012" --notes "Sea ice with its leads, 3 km, a map a day, and how far the ice went each day. From the open AMSR2 data of the Alfred Wegener Institute (v110, SIC-LEADS, Lars Kaleschke); the maps and the motion are ours. See tools/icemove/history.py." --latest=false || true
+          gh release upload ice-history hist/*.tar hist/*.json --clobber

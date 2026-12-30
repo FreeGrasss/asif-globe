@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>The weather film of the day | ASIF Charts</title>
+<title>The forecast film of the day | ASIF Charts</title>
 <link rel="icon" href="https://asif-charts.github.io/favicon.ico">
 <style>
-/* A page for Freegrass alone (30 December 2026): the newest weather film, ready for YouTube. Everything comes from the release "weather" of this repository (tools/film/daily.py). */
+/* A page for Freegrass alone (30 December 2026): the newest forecast film, ready for YouTube. Everything comes from the release "weather" of this repository (tools/film/forecast.py). */
 :root { --ink: #0e2233; --muted: #5b7083; --blue: #0b6a99; --hot: #f0502d; --paper: #f7fafc; }
 * { box-sizing: border-box; } body { margin: 0; background: var(--paper); color: var(--ink); font: 17px/1.55 Inter, system-ui, sans-serif; } main { max-width: 980px; margin: 0 auto; padding: 1.6rem 1.2rem 4rem; }
 h1 { font-size: 1.9rem; letter-spacing: -.02em; margin: 0 0 .2rem; } p { margin: .4rem 0; } .soft { color: var(--muted); font-size: .95rem; } video { width: 100%; aspect-ratio: 16 / 9; background: #0a1b2b; border-radius: 12px; margin: 1rem 0; display: block; }
@@ -17,7 +17,7 @@ section { background: #fff; border: 1px solid #dce6ee; border-radius: 12px; padd
 </head>
 <body>
 <main>
-  <h1 id="title">The weather film of the day</h1>
+  <h1 id="title">The forecast film of the day</h1>
   <p class="soft" id="made">Looking for the newest film…</p>
   <p class="old" id="old" hidden></p>
   <div id="film" hidden>
@@ -35,7 +35,7 @@ section { background: #fff; border: 1px solid #dce6ee; border-radius: 12px; padd
   try { f = await get("https://raw.githubusercontent.com/FreeGrasss/asif-globe/daily/film.json"); } catch (e) {
     try { const r = await get("https://api.github.com/repos/FreeGrasss/asif-globe/releases/tags/weather"), a = r.assets.filter(q => q.name.endsWith(".mp4") && q.state === "uploaded").sort((p, q) => q.created_at.localeCompare(p.created_at))[0]; if (!a) { $("made").textContent = "The first film is being made. Come back in an hour."; return; } const body = r.body.replace(/\r/g, ""), box = n => (body.match(new RegExp(`\\*\\*${n}\\*\\*\\n\`\`\`\\n([\\s\\S]*?)\\n\`\`\``)) || [])[1] || "", made = body.match(/Made (\d{4}-\d\d-\d\d) (\d\d:\d\d) UTC/);
       f = { made: made ? `${made[1]}T${made[2]}:00Z` : a.created_at, title: box("Title"), text: box("Text"), film: a.browser_download_url, picture: r.assets.find(q => q.name === a.name.replace(".mp4", ".jpg"))?.browser_download_url, size: a.size }; } catch (x) { $("made").innerHTML = `GitHub doesn't answer right now. The film is also <a href="${WHERE}">here</a>.`; return; } }
-  const when = new Date(f.made), age = (Date.now() - when) / 36e5; $("title").textContent = f.title || "The weather film of the day"; $("t").textContent = f.title; $("x").textContent = f.text;
+  const when = new Date(f.made), age = (Date.now() - when) / 36e5; $("title").textContent = f.title || "The forecast film of the day"; $("t").textContent = f.title; $("x").textContent = f.text;
   $("made").textContent = `Made ${when.toLocaleString("en-GB", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })} (your time) · ${Math.round(f.size / 1e6)} MB`;
   if (age > 30) { $("old").hidden = false; $("old").textContent = `This film is ${Math.round(age / 24)} days old: something went wrong with the new one.`.replace("1 days", "a day"); }
   $("get").href = f.film; $("v").src = f.film; if (f.picture) { $("pic").href = f.picture; $("v").poster = f.picture; } else $("pic").hidden = true; $("film").hidden = false;

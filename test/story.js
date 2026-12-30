@@ -142,7 +142,7 @@
         { x: "This is the Earth of today. The white is the real ice, measured from space every day, and the wind blows over it.", k: "ice", air: 1, cam: TOP, how: "Made by FreeGrass, with the help of AI, for the Arctic Sea Ice Forum" },
         { x: "Drag to turn it. With the wheel, or with two fingers, you come closer.", k: "ice", air: 1, cam: [15, 60, 1.6], fly: 3.5, how: "Hold the right mouse button to spin it. One click plays or pauses, a double click is full screen" },
         { x: "Try it. Take the Earth, turn it, and come closer to the place where you live.", k: "ice", air: 1, cam: [15, 40, 1.1], fly: 3, yours: 1, how: "The story waits for you" },
-        { x: "Come closer and the names appear. A name in bold has a story: click it.", k: "ice", air: 1, on: { atlas: 1 }, cam: [18, 78.4, 9, 0], fly: 4, long: 8, how: "In the menu: On the map, Arctic names" },
+        { x: "There are hundreds of names on it too. Switch them on, and come closer. A name in bold has a story: click it.", k: "ice", air: 1, on: { atlas: 1 }, cam: [18, 78.4, 9, 0], fly: 4, long: 8, how: "In the menu: On the map, Arctic names" },
         { x: "And in five places you can go down to the radar, which looks through clouds and through the dark.", k: "ice", on: { radar: 1, air: 0 }, cam: [-61, 80.9, 18], fly: 5, long: 11, how: "In the menu: Fly to, Petermann Glacier" }] },
       { c: "The ice", s: [
         { x: "The menu is full of maps. This is how thick the ice is, with a forecast of the coming days.", k: "thick", cam: TOP, fly: 4, how: "In the menu: Ice, Thickness · A model of the US Navy" },

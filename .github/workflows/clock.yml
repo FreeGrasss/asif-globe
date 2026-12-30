@@ -4,7 +4,7 @@ name: The clock
 # Freegrass gave his OK on 30 December 2026. Without that timer it stops by itself after one round (the check of 35 minutes). When the chain breaks, the plan or one of the other jobs starts it again; there is never more than one that waits.
 on:
   workflow_dispatch:
-  workflow_run: { workflows: ["The globe", "The weather film of the day"], types: [completed] }
+  workflow_run: { workflows: ["The globe", "The forecast film of the day"], types: [completed] }
   schedule:
     - cron: "27 * * * *"
 permissions: { contents: read, actions: write }

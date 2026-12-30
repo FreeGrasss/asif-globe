@@ -1,4 +1,5 @@
-name: The weather film of the day
+name: The forecast film of the day
+# Since the afternoon of 30 December 2026 the film is the story "Watch the forecast" (arctic.py, tools/film/forecast.py), in place of the weather film. Freegrass: "This could be amazing if you get it right".
 # Freegrass, 29 December 2026: "Can you make them automatically every day now with the new graphics? Then I just need to upload it and I can stop the task on my pc." (tools/film/daily.py)
 # Two films a day: one after 05:00 UTC, one after 17:00 UTC. The job "due" stops in a few seconds when the film is there.
 # The clock: GitHub starts planned jobs hours late and skips most of them. Counted from 26 to 30 December 2026: every LINE of a plan is started three to five times a day, whether it asks every quarter of an hour or once an hour. So eight lines, about one start an hour. The same clock looks whether the maps of the globe are late, and starts "The globe" when they are.
@@ -37,21 +38,43 @@ jobs:
         run: |
           a=$(python3 tools/film/daily.py late); echo "the maps are late: $a"
           if [ "$a" = "yes" ]; then gh workflow run globe.yml --ref main; fi
-  film:
+  plan:
     needs: due
     if: needs.due.outputs.go == 'yes'
     runs-on: ubuntu-latest
-    timeout-minutes: 150
+    outputs: { parts: "${{ steps.p.outputs.parts }}" }
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with: { python-version: "3.12" }
-      - run: pip install -q numpy pillow eccodes playwright && sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-inter >/dev/null
-      - name: The newest maps of NOAA (when that fails, those of the website)
-        run: timeout 1500 python globe.py weather || { echo "::warning::the maps of the website are used"; rm -rf site; }
-      - name: The film
-        env: { MOST: "${{ inputs.most }}" }
-        run: python tools/film/daily.py make out && ls -la out
+      - id: p
+        run: |      # every machine films the same story: the one that is on the website now
+          pip install -q playwright; curl -sf https://freegrasss.github.io/asif-globe/arctic.json -o arctic.json
+          echo "parts=$(python3 tools/film/forecast.py plan arctic.json 10)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with: { name: forecast-words, path: arctic.json, retention-days: 2 }
+  part:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy: { fail-fast: false, matrix: { span: "${{ fromJSON(needs.plan.outputs.parts) }}" } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: forecast-words }
+      - run: pip install -q playwright && sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-inter >/dev/null
+      - run: |      # once more when a machine fails
+          python3 tools/film/forecast.py part arctic.json ${{ matrix.span }} part_${{ matrix.span }}.mp4 ${{ inputs.most }} || python3 tools/film/forecast.py part arctic.json ${{ matrix.span }} part_${{ matrix.span }}.mp4 ${{ inputs.most }}
+      - uses: actions/upload-artifact@v4
+        with: { name: "forecast-part-${{ matrix.span }}", path: "part_*.mp4", retention-days: 2 }
+  film:
+    needs: [plan, part]
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { pattern: "forecast-*", merge-multiple: true, path: work }
+      - run: pip install -q playwright && sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-inter >/dev/null
+      - run: python3 tools/film/forecast.py join work/arctic.json work && mv work/out out && ls -la out
       - if: inputs.most
         uses: actions/upload-artifact@v4
         with: { name: film-test, path: out, retention-days: 2 }
@@ -59,7 +82,7 @@ jobs:
         name: To the releases, and what is older than two films away
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
-          gh release view weather >/dev/null 2>&1 || gh release create weather --title "The weather film of the day" --notes "The first film is being made." --latest=false
+          gh release view weather >/dev/null 2>&1 || gh release create weather --title "The forecast film of the day" --notes "The first film is being made." --latest=false
           gh release upload weather out/*.mp4 out/*.jpg --clobber
           gh release edit weather --notes-file out/notes.md
           new=$(basename out/*.mp4 .mp4)
@@ -70,4 +93,4 @@ jobs:
         run: |
           gh api repos/${{ github.repository }}/releases/tags/weather > /tmp/release.json
           python3 tools/film/daily.py card /tmp/release.json /tmp/daily
-          cd /tmp/daily && git init -q -b daily && git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com" && git add -A && git commit -qm "The weather film of the day" && git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git" daily
+          cd /tmp/daily && git init -q -b daily && git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com" && git add -A && git commit -qm "The forecast film of the day" && git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git" daily
