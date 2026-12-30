@@ -47,3 +47,10 @@ jobs:
           gh release edit weather --notes-file out/notes.md
           new=$(basename out/*.mp4 .mp4)
           gh release view weather --json assets --jq '.assets | sort_by(.createdAt) | reverse | .[].name' | grep '\.mp4$' | grep -v "^$new\.mp4$" | tail -n +2 | while read -r f; do gh release delete-asset weather "$f" -y; gh release delete-asset weather "${f%.mp4}.jpg" -y || true; done
+      - if: ${{ !inputs.most }}
+        name: What the page has to know, as a small file on the branch "daily" (the page reads it there; GitHub's own list is the second choice)
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          gh api repos/${{ github.repository }}/releases/tags/weather > /tmp/release.json
+          python3 tools/film/daily.py card /tmp/release.json /tmp/daily
+          cd /tmp/daily && git init -q -b daily && git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com" && git add -A && git commit -qm "The weather film of the day" && git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git" daily

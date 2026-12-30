@@ -154,7 +154,15 @@ def make(folder):
     print(title, "\n", text, "\n", round(film.stat().st_size / 1e6, 1), "MB after", round(time.time() - t9), "s")
 
 
+def card(release, folder):
+    """film.json for the page daily/: what is in the release now"""
+    r = json.loads(Path(release).read_text()); body = r["body"].replace("\r", ""); f = sorted((a for a in r["assets"] if a["name"].endswith(".mp4") and a["state"] == "uploaded"), key=lambda a: a["created_at"])[-1]; box = lambda n: (re.findall(rf"\*\*{n}\*\*\n```\n(.*?)\n```", body, re.S) or [""])[0]; made = re.search(r"Made (\d{4}-\d\d-\d\d) (\d\d:\d\d) UTC", body)
+    pic = next((a["browser_download_url"] for a in r["assets"] if a["name"] == f["name"].replace(".mp4", ".jpg")), None); O = Path(folder); O.mkdir(parents=True, exist_ok=True)
+    (O / "film.json").write_text(json.dumps({"made": f"{made[1]}T{made[2]}:00Z" if made else f["created_at"], "title": box("Title"), "text": box("Text"), "film": f["browser_download_url"], "picture": pic, "size": f["size"]}, ensure_ascii=False, indent=1)); print(f["name"], f["size"])
+
+
 if __name__ == "__main__":
-    if sys.argv[1] == "due": due()
+    if sys.argv[1] == "card": card(*sys.argv[2:4])
+    elif sys.argv[1] == "due": due()
     elif sys.argv[1] == "make": make(sys.argv[2])
     elif sys.argv[1] == "stills": stills(sys.argv[2], [float(q) for q in sys.argv[3].split(",")] if len(sys.argv) > 3 else (2, 40, 90))
