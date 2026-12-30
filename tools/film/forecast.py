@@ -23,7 +23,7 @@ def part(f, span, out, most=0):
         b = p.chromium.launch(executable_path="/usr/bin/google-chrome", args=ARGS); g = b.new_context(viewport={"width": W, "height": H}, device_scale_factor=S).new_page(); bad = []; g.on("pageerror", lambda e: bad.append(str(e)[:300])); g.add_init_script(CLOCK + "localStorage.setItem('asif-story-points','off');localStorage.setItem('asif-story-cards','off');window.asifPace=0;")
         for q in ("**/*goatcounter*/**", "**gc.zgo.at/**"): g.route(q, lambda r: r.abort())      # this is not a visitor
         h = {"Access-Control-Allow-Origin": "*"}
-        for n9 in ("story.js", "globe.js", "globe.css"): g.route(f"**/asif-globe/test/{n9}*", (lambda f9: lambda r: r.fulfill(path=f9, headers=h))(str(HERE.parent.parent / "test" / n9)))
+        for n9 in ("story.js", "globe.js", "names.js", "deep.js", "globe.css"): g.route(f"**/asif-globe/test/{n9}*", (lambda f9: lambda r: r.fulfill(path=f9, headers=h))(str(HERE.parent.parent / "test" / n9)))
         g.route("**/asif-globe/arctic.json*", lambda r: r.fulfill(path=f, headers=h, content_type="application/json"))      # every machine tells the same story
         if os.environ.get("SERVE"): exec(open(os.environ["SERVE"]).read(), {"g": g})
         for go in range(4):
@@ -68,7 +68,7 @@ def join(f, folder):
     L = [*P, F / "end.mp4"]; D = [long(q) for q in L]; print([q.name for q in L], D); steps, at, was = [], 0, "[0:v]"
     for i in range(1, len(L)): at += D[i - 1] - .4; steps.append(f"{was}[{i}:v]xfade=transition=fade:duration=0.4:offset={at:.3f}[v{i}]"); was = f"[v{i}]"
     out = F / "out"; out.mkdir(exist_ok=True); name = re.sub(r"[(),]", "", title).replace(" ", "_"); film = out / f"{name}.mp4"
-    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", *sum((["-i", str(q)] for q in L), []), "-filter_complex", ";".join(steps), "-map", was, "-c:v", "libx264", "-preset", "medium", "-crf", "20", "-maxrate", "26M", "-bufsize", "52M", "-g", "60", "-pix_fmt", "yuv420p", "-movflags", "+faststart", "-metadata", f"title={title}", "-metadata", "comment=asif-charts.github.io", str(film)], check=True)
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", *sum((["-i", str(q)] for q in L), []), "-filter_complex", ";".join(steps), "-map", was, "-c:v", "libx264", "-preset", "medium", "-crf", "21", "-maxrate", "18M", "-bufsize", "36M", "-g", "60", "-pix_fmt", "yuv420p", "-movflags", "+faststart", "-metadata", f"title={title}", "-metadata", "comment=asif-charts.github.io", str(film)], check=True)
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(F / "cover.png"), "-vf", "scale=1280:720", "-q:v", "3", str(out / f"{name}.jpg")], check=True)
     # the text: what the film tells
     say, was = [], None
