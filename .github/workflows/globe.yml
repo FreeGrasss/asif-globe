@@ -9,7 +9,7 @@ on:
       again: { description: "Only publish once more, with the maps of this run (its number)", default: "" }
   push:
     branches: [main]
-    paths: ["globe.py", "ice.py", "carry.py", "test/**", "stories/**", "daily/**", ".github/workflows/globe.yml"]
+    paths: ["globe.py", "ice.py", "icemove.py", "carry.py", "test/**", "stories/**", "daily/**", ".github/workflows/globe.yml"]
 permissions:
   contents: read
   actions: read
@@ -20,7 +20,7 @@ jobs:
   make:
     if: ${{ !inputs.again }}
     runs-on: ubuntu-latest
-    timeout-minutes: 45      # Canada's server is slow at times: then its last maps stay (carry.py)
+    timeout-minutes: 60      # Canada's server is slow at times: then its last maps stay (carry.py)
     continue-on-error: true
     strategy:
       fail-fast: false
@@ -42,12 +42,20 @@ jobs:
       - if: matrix.part == 'ice'      # the measured ice, the years, the height of the sea and the warming (ice.py): made once and kept here
         uses: actions/cache/restore@v4
         with: { path: "site/ice\nwork_level", key: "icemaps-${{ github.run_id }}", restore-keys: "icemaps-" }
+      - if: matrix.part == 'ice'      # what the moving ice remembers from day to day (icemove.py)
+        uses: actions/cache/restore@v4
+        with: { path: work_move, key: "icemove-${{ github.run_id }}", restore-keys: "icemove-" }
       - if: matrix.part == 'ice'
         run: |      # each part has five minutes: a server that does not answer (NSIDC, 30 December 2026) must not take the others with it, and what is not made keeps its last maps
           pip install -q tifffile; for p in days drift level warm years sat fires; do timeout 300 python ice.py $p || echo "::warning::ice.py $p stopped"; done
+          # the ice that visibly moves: AWI's maps, the motion measured from one day to the next, and the wind of the days to come (the first run fills two weeks and takes ten minutes, after that a minute)
+          pip install -q opencv-python-headless imagecodecs; timeout 1200 python icemove.py n s || echo "::warning::icemove.py stopped"
       - if: matrix.part == 'ice'
         uses: actions/cache/save@v4
         with: { path: "site/ice\nwork_level", key: "icemaps-${{ github.run_id }}-${{ github.run_attempt }}" }
+      - if: matrix.part == 'ice'
+        uses: actions/cache/save@v4
+        with: { path: work_move, key: "icemove-${{ github.run_id }}-${{ github.run_attempt }}" }
       - if: matrix.part != 'ice'
         run: python globe.py ${{ matrix.part }}
       - if: matrix.part == 'deep'

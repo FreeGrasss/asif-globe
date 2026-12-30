@@ -12,7 +12,7 @@
     return [
       { c: "The white lid", s: [
         { x: "This is the Earth, today. You can turn it whenever you like: the story waits for you, and ▶ goes on.", film: "This is the Earth. Let's go and look at the ice.", k: "ice", cam: [-30, 38, .62], fly: 2.5 },
-        { x: "Let's go to the top. The Arctic is an ocean, with ice floating on it. This ice was measured by satellite.", k: "ice", cam: ARCTIC, fly: 4.5, src: "University of Bremen" },
+        { x: "Let's go to the top. The Arctic is an ocean, with ice floating on it. This ice was measured by satellite.", k: "ice", cam: ARCTIC, fly: 4.5, src: "AWI and University of Bremen" },
         { x: "White ice sends most of the sunlight back into space. Dark water takes most of it in. So this lid helps to keep the Earth cool.", k: "ice", cam: CLOSE, fly: 7 }] },
       { c: "Winter and summer", s: [
         { x: `In March, when the winter ends, there is the most ice. In ${H[0]}: ${n1(H[3])} million km².`, k: "years", set: "high", y: H[0], cam: ARCTIC, fly: 2.5, src: nsidc },
@@ -42,7 +42,7 @@
         { x: "It works the other way too. Every tonne that we don't make keeps about three square metres of ice in place.", k: "years", set: "low", y: L[0], cam: ARCTIC, fly: 4, src: "After Notz and Stroeve, 2016" }] },
       { c: "Today", s: [
         ...(now ? [{ x: now.x, k: "ice", cam: ARCTIC, src: now.src }] : []),
-        { x: "This map is new again tomorrow. It's yours now: turn it, look for yourself, or let me tell you another story.", film: "The map is new again tomorrow. Look for yourself, on asif-charts.github.io.", k: "ice", cam: ARCTIC, src: "University of Bremen" }] }];
+        { x: "This map is new again tomorrow. It's yours now: turn it, look for yourself, or let me tell you another story.", film: "The map is new again tomorrow. Look for yourself, on asif-charts.github.io.", k: "ice", cam: ARCTIC, src: "AWI and University of Bremen" }] }];
   };
   const today = async (home, pole = "arctic", inst = "JAXA extent") => { try { const j = await (await fetch(home + "charts/records/records.json", { cache: "no-cache" })).json(), s = j.regions.find(q => q.key === pole).series.find(q => q.key === inst), r = s.last_rank, n = s.years + 1, d = new Date(s.last_date + "T12:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC" }), nth = v => v + (v % 100 > 10 && v % 100 < 14 ? "th" : ["th", "st", "nd", "rd"][v % 10] || "th");
     return { x: `And this is now. On ${d} there was ${n1(s.last_value)} million km² of ice: ${r === 1 ? "the least" : r <= n / 2 ? `the ${nth(r)} lowest` : `number ${r} from below, of ${n} years,`} for that date since ${s.first_year}.`, src: inst.replace(/ extent$/, "") }; } catch (e) { return null; } };
@@ -487,7 +487,7 @@
         L("Did the sun never help? It did. Before 1950 it became a little stronger, and that gave a small part of the warming of that time.", [1880, 1960], EARTH, "NOAA; before 1978 worked out from sunspots · IPCC, 2021", { long: 13, draw: lines(1880) })] },
       { c: "Two fingerprints", s: [
         { x: `And there is more. A stronger sun would warm the whole air, from top to bottom. But high up, at about ${us ? "19 miles" : "30 kilometres"}, the air has become colder. The heat stays below, as under a blanket.`, k: "t10", air: 1, cam: [-45, 60, 1], fly: 4, src: "Santer and others, 2023, doi 10.1073/pnas.2300758120" },
-        { x: "The second one is here, in the Arctic. No place warms as fast. And it goes fastest in autumn and winter, when the sun hardly comes up, or not at all.", k: "ice", sun: 1, cam: TOP, fly: 5, src: "Rantanen and others, 2022, doi 10.1038/s43247-022-00498-3 · Ice of now: University of Bremen" }] },
+        { x: "The second one is here, in the Arctic. No place warms as fast. And it goes fastest in autumn and winter, when the sun hardly comes up, or not at all.", k: "ice", sun: 1, cam: TOP, fly: 5, src: "Rantanen and others, 2022, doi 10.1038/s43247-022-00498-3 · Ice of now: AWI and University of Bremen" }] },
       { c: "Then what is it?", s: [
         { x: "It is the blanket. CO₂, methane and a few other gases let the light of the sun in, but they hold back a part of the heat that wants to go out.", k: "co2", air: 1, cam: EARTH, fly: 5, src: "Map: NASA GEOS-CF, now" },
         { x: "The gases that we added since 1750 hold back 3.6 watts on every square metre. The change of the sun in that time gives 0.02 watts.", k: "co2", air: 1, cam: EARTH, src: igcc + ", 2025, and the mean of 2015 to 2025" },
@@ -621,8 +621,8 @@
         L("Help is far away there. And the soot of ships makes the ice darker, so that it melts faster. Heavy fuel oil has been forbidden in the Arctic since 2024, but with so many exceptions until 2029 that three quarters of the ships may still use it.", day("1 October"), day("1 October"), ISLES, "International Maritime Organization · Norwegian Centre for the Law of the Sea, June 2026", { fly: 5, long: 13 })] },
       { c: "A strange circle", s: [
         L("This road is open because the Earth gets warmer. And two thirds of what goes over it is oil, coal and gas, and those make the Earth warmer.", 0, day("11 September"), [95, 70, 1.2, 0], chnl + ": crude oil 42%, coal 21%, liquid gas 4%", { fly: 4, long: 12 }),
-        { x: "By the middle of this century ships that are built for thin ice may sail right over the North Pole in September. That is another shortcut. And another thing that was never possible before.", k: "ice", cam: [-45, 88, 1.3], fly: 5, src: "Smith and Stephenson, 2013, PNAS, doi 10.1073/pnas.1214212110 · Ice: University of Bremen, now" },
-        { x: "Shall I tell you another story?", film: "More stories on asif-charts.github.io.", k: "ice", cam: [-45, 70, 1], fly: 5, src: "University of Bremen" }] }];
+        { x: "By the middle of this century ships that are built for thin ice may sail right over the North Pole in September. That is another shortcut. And another thing that was never possible before.", k: "ice", cam: [-45, 88, 1.3], fly: 5, src: "Smith and Stephenson, 2013, PNAS, doi 10.1073/pnas.1214212110 · Ice: AWI and University of Bremen, now" },
+        { x: "Shall I tell you another story?", film: "More stories on asif-charts.github.io.", k: "ice", cam: [-45, 70, 1], fly: 5, src: "AWI and University of Bremen" }] }];
   };
 
   // The summer of 2012 (28 December 2026; Freegrass: "the biggest story of them all, the 2012 record minimum"). stories/summer, from tools/summer2012.py. His own idea for later: the posts of the forum in it, with Neven's OK
@@ -656,7 +656,7 @@
       { c: "And since then?", s: [
         { x: `Here is the lowest day of every summer. No summer went lower than 2012. The closest was ${second[0]}, with ${km(second[3])}.`, k: "years", set: "low", y: [1979, 9999], cam: TOP, fly: 4, long: 14, draw: cv => columns(cv, R, 1979 + M.at() / 24 + .5, (v, on) => on ? "#fff" : "#8fc4e2"), src: "NSIDC Sea Ice Index, the day with the least ice" },
         { x: `But the ice never came back either. The last ten summers had ${km(mean(old.slice(-10).map(q => q[3])))} on average, the first ten ${km(mean(old.slice(0, 10).map(q => q[3])))}.`, k: "years", set: "low", y: 9999, cam: TOP, draw: cv => columns(cv, R, 9999, v => "#8fc4e2"), src: "NSIDC Sea Ice Index" },
-        { x: "One day a summer will come with weather like that again. What it finds then, thick ice or thin ice, that is up to us.", k: "ice", cam: TOP, src: "Ice of now: University of Bremen" }] }];
+        { x: "One day a summer will come with weather like that again. What it finds then, thick ice or thin ice, that is up to us.", k: "ice", cam: TOP, src: "Ice of now: AWI and University of Bremen" }] }];
   };
 
   // The forest under the sea (28 December 2026, from the news on the forum): the kelp of San Diego from space since 1986, and the El Niño of 2026. stories/kelp, from tools/kelp_maps.py; look again every summer
@@ -822,7 +822,7 @@
         L(`At ${D(1.5)} it comes more than eight times. At ${D(2)} almost fourteen times.`, [1.5, 2], [20, 20, 1.1], ipcc + ", figure SPM.6", { long: 8 }),
         L(`And at ${D(4)} it comes 39 times in fifty years. Then that very hot day is almost every summer.`, [2, 4], [20, 20, 1.1], ipcc + ", figure SPM.6", { long: 9 }),
         { x: `The heaviest rain gets heavier too, because warm air can carry more water: about 7% more for every ${U?.us ? "1.8 °F" : "degree"}. This is the water in the air of today.`, k: "river", air: 1, cam: [-40, 32, 1.05], fly: 4, src: ipcc + " · Map: NOAA GFS" },
-        { x: "And in the Arctic the ice of September will probably be almost gone at least once before 2050. Whether that stays a rare year or becomes a normal one, that depends on the dial.", k: "ice", cam: [0, 86, 1.5], fly: 5, src: ipcc + " · Ice: University of Bremen, now" }] },
+        { x: "And in the Arctic the ice of September will probably be almost gone at least once before 2050. Whether that stays a rare year or becomes a normal one, that depends on the dial.", k: "ice", cam: [0, 86, 1.5], fly: 5, src: ipcc + " · Ice: AWI and University of Bremen, now" }] },
       { c: "Where does it stop?", s: [
         L(`With the policies of today the dial goes to about ${D(THERE)} in this century. Europe gets more than that: around the Mediterranean ${D(at("MED", THERE))}, and in the middle ${D(at("WCE", THERE))}.`, [NOW, THERE], EUROPE, unep + " · " + map, { fly: 5, long: 13 }),
         L(`But look, the dial can turn back as well. In 2015, when the countries made the Paris Agreement, we were on our way to ${U?.us ? "5.4 to 6.3 °F" : "3 to 3.5 °C"}.`, [3.5, THERE], EARTH, "United Nations, Emissions Gap Report, 2025", { fly: 5, long: 10 }),
@@ -866,8 +866,8 @@
         T(`Are those computers perfect? No. One of the ${many} says ${D(Math.min(...w))}, another ${D(Math.max(...w))}. But not one of them can make this warming without us. The most they find is ${D(Math.max(...o))}.`, E, [.5], TOP, cmip + ", 2010 to 2019", { fly: 4 })] },
       { c: "The good news", s: [
         T("That is why the IPCC calls it unequivocal. It means: there is no doubt left. And there is something good about that.", E, [.5], EARTH, ipcc, { fly: 3 }),
-        { x: "If it were the sun, we could only watch. But it is us. So we can also do something about it.", k: "ice", cam: EARTH, fly: 4, src: "Ice: University of Bremen, now" },
-        { x: "How far it goes, that is another story. Shall I tell you that one?", film: "More stories on asif-charts.github.io.", k: "ice", cam: [-25, 30, .8], src: "University of Bremen" }] }];
+        { x: "If it were the sun, we could only watch. But it is us. So we can also do something about it.", k: "ice", cam: EARTH, fly: 4, src: "Ice: AWI and University of Bremen, now" },
+        { x: "How far it goes, that is another story. Shall I tell you that one?", film: "More stories on asif-charts.github.io.", k: "ice", cam: [-25, 30, .8], src: "AWI and University of Bremen" }] }];
   };
 
   // The ice shelf that broke in five weeks (28 December 2026; Freegrass: "Go to the NSIDC website and find the good stories to make"): real pictures of NASA's MODIS, stories/larsen (tools/larsen_maps.py)
@@ -920,7 +920,7 @@
         { x: "They came to 86° 14′ north, closer to the Pole than anyone before them. They turned back, and got home after a year and a half. The Fram went on without them.", k: "ice", cam: MID, road: { fram: [off, off + 245] }, long: 10, src: way + " · Science Norway" },
         { x: "In the summer of 1896 the ship came free near Svalbard, after 1,058 days in the ice. Nansen was right.", k: "ice", cam: [20, 84, 2.2], fly: 5, road: { fram: [off + 245, end] }, long: 11, src: way + " · " + new9 }] },
       { c: "The great stream", s: [
-        { x: "This is the ice of now, and the moving lines are its road. From Siberia over the top to Greenland: that stream is still there. It is called the Transpolar Drift.", k: "flow", air: 1, cam: TOP, fly: 4, long: 11, src: "Ice: University of Bremen · Drift: US Navy HYCOM" }] },
+        { x: "This is the ice of now, and the moving lines are its road. From Siberia over the top to Greenland: that stream is still there. It is called the Transpolar Drift.", k: "flow", air: 1, cam: TOP, fly: 4, long: 11, src: "Ice: AWI and University of Bremen · Drift: US Navy HYCOM" }] },
       { c: "Once more", s: [
         { x: "In October 2019 scientists did it again, with the German ship Polarstern. They started further north. Now both ships set off together, day by day.", k: "ice", cam: MID, fly: 4, road: { fram: [0, pe], polarstern: [0, pe] }, long: 16, src: mos + " · Fram: NSIDC" },
         { x: `After ${pe} days Polarstern was at the edge of the ice. After ${pe} days the Fram was still there, far behind.`, k: "ice", cam: TOP, fly: 3, road: { fram: [pe, pe], polarstern: [pe, pe] }, src: mos + " · Fram: NSIDC" },
@@ -930,7 +930,7 @@
         { x: "And something else changed. Before 2000 half of the young ice from the coast of Siberia reached the middle of the ocean. Now it is one fifth. The rest melts on the way.", k: "flow", air: 1, cam: SIB, fly: 5, src: "Krumpen and others, 2019, doi 10.1038/s41598-019-41456-y, and the Alfred Wegener Institute" }] },
       { c: "Forward", s: [
         { x: "A hundred and thirty years ago a man trusted the ice and wrote down every day where he was. That is why we know today how much has changed. Measuring is worth it.", k: "ice", cam: TOP, fly: 5, road: { fram: [end, end], polarstern: [pe, pe] }, src: "Both roads: NSIDC, and Nicolaus and others, 2021" },
-        { x: "Shall I tell you another story?", film: "More stories on asif-charts.github.io.", k: "ice", cam: [-45, 70, 1], fly: 5, src: "University of Bremen" }] }];
+        { x: "Shall I tell you another story?", film: "More stories on asif-charts.github.io.", k: "ice", cam: [-45, 70, 1], fly: 5, src: "AWI and University of Bremen" }] }];
   };
 
   // the part of Larsen B that was gone on 17 March 2002, read off the two pictures (3,107 km2; NSIDC says 3,250 for all of the 35 days). Without the line nobody saw what happened: white ice beside white ice (Freegrass, 28 December 2026: "Nothing is happening")
