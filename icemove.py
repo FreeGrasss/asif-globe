@@ -19,7 +19,7 @@ import cv2, numpy as np
 from PIL import Image
 from scipy import ndimage as nd
 W = Path("work_move"); W.mkdir(exist_ok=True); S = "https://freegrasss.github.io/asif-globe/"; DAYS, SHOW, FINE, AHEAD, FIT = 95, 92, 7, 27, 36      # files kept, maps shown (three months, Freegrass, 30 December 2026), at 3 km, steps ahead, days that the share of the wind is worked out from
-NW, LIM, CY = 180, 4500., {"n": 900., "s": 0.}; K = 16
+CLEAN = 1; NW, LIM, CY = 180, 4500., {"n": 900., "s": 0.}; K = 16
 X0, Y0 = {"n": -3850., "s": -3950.}, {"n": 5850., "s": 4350.}; cv2.setNumThreads(1)
 A9, E9 = 6378.273, .081816153; TS = lambda f: np.tan(np.pi / 4 - f / 2) / ((1 - E9 * np.sin(f)) / (1 + E9 * np.sin(f))) ** (E9 / 2); T70, M70 = TS(np.radians(70)), np.cos(np.radians(70)) / np.sqrt(1 - (E9 * np.sin(np.radians(70))) ** 2)
 def earth(H, x, y):
@@ -68,7 +68,29 @@ def holes(H, L):
         except Exception as e: print("no map for", H, d, repr(e)[:120], flush=True)
     if gap: print(H, len(gap), "days borrowed from Bremen:", gap[0], "to", gap[-1], flush=True)
     return gap
-def read(H, d): import tifffile; return tifffile.imread(W / H / f"{d}.tiff")
+def warmth(H, L, shape):
+    """Where the sea is warmer than 3 degrees there is no ice: along every coast the satellite sees a little ice that isn't there (Denmark, Iceland, the Baltic), because a dot of 3 km has land in it. The institutes take that away
+    with the temperature of the sea too. NOAA OISST v2.1, a quarter of a degree, one map for every three days; beside the coast the nearest water within 60 km counts, lakes further away stay as they were"""
+    import netCDF4 as nc; from ice import fetch; box = W / "warm"; box.mkdir(exist_ok=True); base = "https://www.ncei.noaa.gov/data/sea-surface-temperature-optimum-interpolation/v2.1/access/avhrr"; want = sorted({third(d) for d in L}); at = None
+    def get(t):
+        for early in (False, True):
+            try: x = nc.Dataset("x", memory=fetch(f"{base}/{t:%Y%m}/oisst-avhrr-v02r01.{t:%Y%m%d}{'_preliminary' * early}.nc", tries=2)); a = np.ma.filled(np.squeeze(x["sst"][:]).astype(np.float32), np.nan); x.close(); return a
+            except Exception: pass
+    def one(n):
+        p = box / f"{H}{n}.png"
+        if p.exists(): return
+        t = D.datetime.strptime(n, "%Y%m%d"); a = next((q for k in range(0, 8) if (q := get(t - D.timedelta(days=k))) is not None), None)
+        if a is None: print("no sea temperature for", n, flush=True); return
+        z = a[at]; bad = np.isnan(z); far, (j, i) = nd.distance_transform_edt(bad, return_indices=True); z = z[j, i]; Image.fromarray(((z > 3) & (far < 19)).astype(np.uint8) * 255).save(p)
+    y, x = np.indices(shape); lo, la = earth(H, X0[H] + 3.125 * (x + .5), Y0[H] - 3.125 * (y + .5)); at = np.clip(((la + 90) * 4).astype(int), 0, 719), (np.mod(lo, 360) * 4).astype(int) % 1440
+    with ThreadPoolExecutor(4) as ex: list(ex.map(one, want))
+    for p in box.glob(f"{H}*.png"):
+        if p.stem[1:] < want[0]: p.unlink()
+third = lambda d: (D.date.fromordinal(D.datetime.strptime(d, "%Y%m%d").toordinal() // 3 * 3)).strftime("%Y%m%d")
+def read(H, d):
+    import tifffile; a = tifffile.imread(W / H / f"{d}.tiff"); p = W / "warm" / f"{H}{third(d)}.png"
+    if p.exists(): a = a.copy(); a[(a <= 100) & (np.asarray(Image.open(p)) > 0)] = 0
+    return a
 def forms(a):
     """the small forms in the ice: what is more open than its surroundings"""
     b = a.astype(np.float32); b[a > 100] = 100; o = np.clip(100 - b, 0, 35); w = (a <= 100).astype(np.float32); G = lambda z, s: cv2.GaussianBlur(z, (0, 0), s); return (G(o, .9) - G(o, 9) / np.maximum(G(w, 9), .05)) * w
@@ -152,6 +174,8 @@ def maker(H, at, Z, M, land, fine, redo):
 def main(H, now):
     t0 = time.time(); L = files(H, now); gap = set(holes(H, L) if H == "n" else []); L = sorted({*L, *gap}); at = {d: D.datetime.strptime(d, "%Y%m%d") + D.timedelta(hours=18) for d in L}
     if len(L) < 12 or (now - at[L[-1]]).days > 6: raise SystemExit(f"{H}: only {len(L)} files, last {L[-1:]}")
+    try: warmth(H, L, read(H, L[0]).shape)
+    except Exception as e: print(H, "without the temperature of the sea", repr(e)[:150], flush=True)
     pairs = [(H, a, b) for a, b in zip(L, L[1:]) if (at[b] - at[a]).days == 1 and not {a, b} & gap]
     with ProcessPoolExecutor(4) as ex: Z = {d: (z.astype(complex), f) for d, z, f in ex.map(step, pairs)}
     for p in (W / H).glob("*_*.npz"):
@@ -174,7 +198,7 @@ def main(H, now):
         if {d0, d1} & gap and (at[d1] - at[d0]).days == 1:
             q = wind.way(A, B, at[d0], at[d1])
             if q is not None: Z[d0] = (q * 1.1, np.zeros(2))
-    from ice import D as BOX; M = BOX / "m"; (M / "way").mkdir(parents=True, exist_ok=True); show = L[-SHOW:]; day, from_, near = maker(H, at, Z, M, land, L[-FINE:], [*L[-4:], *getattr(holes, "made", [])])
+    from ice import D as BOX; M = BOX / "m"; (M / "way").mkdir(parents=True, exist_ok=True); show = L[-SHOW:]; anew = CLEAN != (json.loads((BOX / "ice.json").read_text()) if (BOX / "ice.json").exists() else {}).get("move", {}).get(H, {}).get("clean"); day, from_, near = maker(H, at, Z, M, land, L[-FINE:], L if anew else [*L[-4:], *getattr(holes, "made", [])])      # after a change of the look all maps are made once more
     with ThreadPoolExecutor(4) as ex: done = list(ex.map(day, show))
     # how far the ice went: every six hours
     c = 2 * LIM / NW; j, i = np.indices((NW, NW)); px, py = -LIM + c * (i + .5), CY[H] + LIM - c * (j + .5); gy, gx = ((Y0[H] - py) / 3.125 - .5 - K // 2) / K, ((px - X0[H]) / 3.125 - .5 - K // 2) / K; small = lambda q: (lambda g: g(q.real) + 1j * g(q.imag))(lambda r: nd.map_coordinates(r, [gy, gx], order=1, mode="nearest"))
@@ -210,7 +234,7 @@ def main(H, now):
     for p in BD.glob(f"m{H}2*.webp"):
         if p.name[2:10] not in own: p.unlink()
     print(H, "maps", len(done), "steps ahead", len(F), round(sum(p.stat().st_size for p in M.rglob(H + "*")) / 1e6, 1), "MB", f"{time.time() - t0:.0f} s", flush=True)
-    return {"days": show, "lent": sorted(gap & set(show)), "ways": ways, "fine": L[-FINE:], "hour": 18, "step": 6, "ahead": len(F), "frame": {"n": NW, "lim": LIM, "cy": CY[H]}, "grid": {"x0": X0[H], "y1": Y0[H], "w": shape[1] * 3.125, "h": shape[0] * 3.125}, "drift": sorted(own), "share": round(abs(one) / .864, 2), "turn": round(float(np.degrees(np.angle(one)))), "fit": fit.mean(0).round(2).tolist()}
+    return {"days": show, "lent": sorted(gap & set(show)), "ways": ways, "fine": L[-FINE:], "hour": 18, "step": 6, "clean": CLEAN, "ahead": len(F), "frame": {"n": NW, "lim": LIM, "cy": CY[H]}, "grid": {"x0": X0[H], "y1": Y0[H], "w": shape[1] * 3.125, "h": shape[0] * 3.125}, "drift": sorted(own), "share": round(abs(one) / .864, 2), "turn": round(float(np.degrees(np.angle(one)))), "fit": fit.mean(0).round(2).tolist()}
 if __name__ == "__main__":
     now = D.datetime.now(D.timezone.utc).replace(tzinfo=None); out = {}; from ice import D as BOX, state
     f = BOX / "ice.json"; old = (json.loads(f.read_text()) if f.exists() else {}).get("move") or {}
