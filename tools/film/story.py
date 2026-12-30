@@ -52,7 +52,7 @@ def part(story, n, out, most=0):
         b = p.chromium.launch(executable_path="/usr/bin/google-chrome", args=ARGS); g = b.new_context(viewport={"width": W, "height": H}, device_scale_factor=S).new_page(); bad = []; g.on("pageerror", lambda e: bad.append(str(e))); g.add_init_script(CLOCK)
         g.route("**/*goatcounter*/**", lambda r: r.abort()); g.route("**gc.zgo.at/**", lambda r: r.abort())      # this is not a visitor
         here = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "test")                # the words and the code of this repository, also when the website does not have them yet
-        for n9 in ("story.js", "globe.js", "names.js", "globe.css", "deep.js"): g.route(f"**/asif-globe/test/{n9}*", (lambda f9: lambda r: r.fulfill(path=f9, headers={"Access-Control-Allow-Origin": "*"}))(os.path.join(here, n9)))
+        for n9 in ("story.js", "globe.js", "names.js", "globe.css", "deep.js", "fine.js", "mix.js"): g.route(f"**/asif-globe/test/{n9}*", (lambda f9: lambda r: r.fulfill(path=f9, headers={"Access-Control-Allow-Origin": "*"}))(os.path.join(here, n9)))
         if os.environ.get("SERVE"): exec(open(os.environ["SERVE"]).read(), {"g": g})
         
         for go in range(4):                                                                            # twenty machines ask at the same moment, so one of them sometimes has to wait
@@ -72,6 +72,7 @@ def part(story, n, out, most=0):
         while True:
             g.evaluate(f"filmStep({1000 / FPS})"); at = g.evaluate("asifStory.at()")
             if at[0] != n or not at[2] or (most and k >= most): break
+            if g.evaluate("asifMap.landed ? asifMap.landed() : false"): g.evaluate("filmStep(0)")      # the sharp Earth of this place came in just now: once more
             f.stdin.write(g.screenshot(type="jpeg", quality=94)); k += 1
             if k % 150 == 0: print(k, at, flush=True)
         if n == max(L):                                                                                # the last sentence stays a moment

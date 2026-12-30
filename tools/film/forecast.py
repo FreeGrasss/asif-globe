@@ -23,7 +23,7 @@ def part(f, span, out, most=0):
         b = p.chromium.launch(executable_path="/usr/bin/google-chrome", args=ARGS); g = b.new_context(viewport={"width": W, "height": H}, device_scale_factor=S).new_page(); bad = []; g.on("pageerror", lambda e: bad.append(str(e)[:300])); g.add_init_script(CLOCK + "localStorage.setItem('asif-story-points','off');localStorage.setItem('asif-story-cards','off');window.asifPace=0;")
         for q in ("**/*goatcounter*/**", "**gc.zgo.at/**"): g.route(q, lambda r: r.abort())      # this is not a visitor
         h = {"Access-Control-Allow-Origin": "*"}
-        for n9 in ("story.js", "globe.js", "names.js", "deep.js", "globe.css"): g.route(f"**/asif-globe/test/{n9}*", (lambda f9: lambda r: r.fulfill(path=f9, headers=h))(str(HERE.parent.parent / "test" / n9)))
+        for n9 in ("story.js", "globe.js", "names.js", "deep.js", "fine.js", "globe.css"): g.route(f"**/asif-globe/test/{n9}*", (lambda f9: lambda r: r.fulfill(path=f9, headers=h))(str(HERE.parent.parent / "test" / n9)))
         g.route("**/asif-globe/arctic.json*", lambda r: r.fulfill(path=f, headers=h, content_type="application/json"))      # every machine tells the same story
         if os.environ.get("SERVE"): exec(open(os.environ["SERVE"]).read(), {"g": g})
         for go in range(4):
@@ -43,6 +43,7 @@ def part(f, span, out, most=0):
         while True:
             g.evaluate(f"filmStep({1000 / FPS})"); at = g.evaluate("asifStory.at()")
             if at[1] < a or at[1] > b_ or not at[2] or (most and k >= most): break
+            if g.evaluate("asifMap.landed ? asifMap.landed() : false"): g.evaluate("filmStep(0)")      # the sharp Earth of this place came in just now: once more
             x.stdin.write(g.screenshot(type="jpeg", quality=95)); k += 1
             if k % 60 == 0: print(k, at, flush=True)
         x.stdin.close(); x.wait(); print(f"{span}: {k} pictures, {k / FPS:.0f} s, errors {bad}"); assert not bad and k > 20; b.close()
