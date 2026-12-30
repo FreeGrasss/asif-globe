@@ -46,7 +46,10 @@ def fetch():
 
 def main():
     L = fetch(); at = {d: D.datetime.strptime(d, "%Y%m%d") + D.timedelta(hours=18) for d in L}; print(len(L), "files", L[:1], L[-1:], f"{time.time() - t0:.0f} s", flush=True)
-    pairs = [(H, a, b) for a, b in zip(L, L[1:]) if (at[b] - at[a]).days == 1]; Z, fit = {}, {}
+    lent = set()
+    try: lent = set(I.holes(H, L)); L = sorted({*L, *lent}); at = {d: D.datetime.strptime(d, "%Y%m%d") + D.timedelta(hours=18) for d in L}; I.warmth(H, L, I.read(H, L[0]).shape)      # days that AWI does not have, and no false ice along warm coasts (since the evening of 30 December 2026: the years made before that, all but the next ones, have neither)
+    except Exception as e: print("holes and warm coasts:", repr(e)[:150], flush=True)
+    pairs = [(H, a, b) for a, b in zip(L, L[1:]) if (at[b] - at[a]).days == 1 and not {a, b} & lent]; Z, fit = {}, {}
     with ProcessPoolExecutor(4) as ex:
         for n, (d, z, f) in enumerate(ex.map(I.step, pairs)):
             fit[d] = [round(float(q), 3) for q in f]
@@ -63,7 +66,7 @@ def main():
     for d in mine:
         if d not in Z: continue
         r, u = (np.clip(np.round((g(q) + 512) * 4), 0, 4095).astype(int) for q in (Z[d][0].real, Z[d][0].imag)); Image.fromarray(np.stack([r >> 4, u >> 4, (r & 15) << 4 | u & 15], -1).astype(np.uint8)).save(M / f"w{d}.webp", lossless=True, method=6)
-    (O / f"ice_{H}{Y}.json").write_text(json.dumps({"year": Y, "days": done, "ways": [d for d in mine if d in Z], "fit": {d: fit[d] for d in mine if d in fit}, "source": "AWI AMSR2 sea ice concentration v110, SIC-LEADS, ftp.awi.de (Lars Kaleschke)"}, separators=(",", ":")))
+    (O / f"ice_{H}{Y}.json").write_text(json.dumps({"year": Y, "days": done, "lent": sorted(lent & set(mine)), "ways": [d for d in mine if d in Z], "fit": {d: fit[d] for d in mine if d in fit}, "source": "AWI AMSR2 sea ice concentration v110, SIC-LEADS, ftp.awi.de (Lars Kaleschke)"}, separators=(",", ":")))
     with tarfile.open(O / f"ice_{H}{Y}.tar", "w") as t:
         for p in sorted(M.glob("*.webp")): t.add(p, p.name)
     print(H, Y, len(done), "maps,", sum(d in Z for d in mine), "with their motion,", round((O / f"ice_{H}{Y}.tar").stat().st_size / 1e6), "MB", f"{time.time() - t0:.0f} s", flush=True)
