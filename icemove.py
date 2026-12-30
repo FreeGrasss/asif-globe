@@ -48,7 +48,7 @@ def files(H, now):
 def holes(H, L):
     """days that AWI does not have (19 October to 17 November 2026, for instance): the map of Bremen, from the same satellite and on the same grid, but with hardly any leads in it. Gives back which days these are"""
     import netCDF4 as nc, tifffile; from ice import BREMEN, fetch; day = lambda q: D.datetime.strptime(q, "%Y%m%d"); made = holes.made = []; around = {}
-    def where(d):      # Bremen's map sometimes sees ice where there is none (the Great Lakes in October, stripes of bad weather off Newfoundland): only the ice within 125 km of what AWI had before the hole or has after it stays
+    def where(d):      # Bremen's map sometimes sees ice where there is none (stripes of bad weather off Newfoundland): only the ice within 125 km of what AWI had before the hole or has after it stays. And it has no lakes: without a number there the page took the nearest ice, and Lake Superior was white in October
         k = (max(q for q in L if q < d), min(q for q in L if q > d))
         if k not in around: a, b = (read(H, q) for q in k); ok = cv2.dilate((((a >= 15) & (a <= 100)) | ((b >= 15) & (b <= 100))).astype(np.uint8), cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (81, 81))); around[k] = ok > 0, (a > 100) & (b > 100)
         return around[k]
@@ -56,12 +56,12 @@ def holes(H, L):
     for d in (q for q in all_ if q not in L):
         p = W / H / f"{d}.tiff"
         try:
-            if not p.exists() or p.with_suffix(".bremen").exists() and p.with_suffix(".bremen").read_text() != "2":
+            if not p.exists() or p.with_suffix(".bremen").exists() and p.with_suffix(".bremen").read_text() != "3":
                 y = d[:4]
                 if y not in lists: lists[y] = {m[1]: m[0] for m in re.finditer(rf"asi-AMSR2-{H}3125-(\d{{8}})-v[\d.]+\.nc", fetch(f"{BREMEN}{H}3125/netcdf/{y}/").decode("utf8", "ignore"))}
                 x = nc.Dataset("x", memory=fetch(f"{BREMEN}{H}3125/netcdf/{y}/{lists[y][d]}", tries=3)); z = np.ma.filled(x["z"][:].astype(np.float32), np.nan); Y = np.array(x["y"][:]); x.close(); z = z[::-1] if Y[1] > Y[0] else z
                 if z.shape != read(H, L[0]).shape or np.isfinite(z).mean() < .1: raise ValueError("another shape, or empty")
-                ok, none = where(d); z = np.where(np.isfinite(z), np.where(ok, np.clip(np.round(z), 0, 100), 0), 255); z[none] = 255; tifffile.imwrite(p, z.astype(np.uint8), compression="zlib"); p.with_suffix(".bremen").write_text("2"); made.append(d)
+                ok, none = where(d); z = np.where(np.isfinite(z), np.where(ok, np.clip(np.round(z), 0, 100), 0), np.where(ok | none, 255, 0)); tifffile.imwrite(p, z.astype(np.uint8), compression="zlib"); p.with_suffix(".bremen").write_text("3"); made.append(d)
             gap.append(d)
         except Exception as e: print("no map for", H, d, repr(e)[:120], flush=True)
     if gap: print(H, len(gap), "days borrowed from Bremen:", gap[0], "to", gap[-1], flush=True)
