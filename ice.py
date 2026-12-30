@@ -22,6 +22,14 @@ D = OUT / "ice"; D.mkdir(parents=True, exist_ok=True); DAYS, FINE = 92, 4; lock 
 BREMEN = "https://data.seaice.uni-bremen.de/amsr2/asi_daygrid_swath/"; NSIDC = "https://noaadata.apps.nsidc.org/NOAA/G02135/{p}/daily/"
 MON = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split()
 full = lambda a, bad: a[tuple(ndimage.distance_transform_edt(bad, return_distances=False, return_indices=True))]      # the nearest place that was measured
+def calm(z, hole):
+    """The hole at the Pole (about 97 km wide on each side with AMSR2), smoothly from the ice around it: the nearest points gave a star there (30 December 2026)."""
+    i, j = np.where(hole)
+    if len(i):
+        s = np.s_[i.min() - 2:i.max() + 3, j.min() - 2:j.max() + 3]; a, h = z[s].copy(), hole[s]; a[h] = a[ndimage.binary_dilation(h, iterations=2) & ~h].mean()
+        for _ in range(3000): a[h] = ((np.roll(a, 1, 0) + np.roll(a, -1, 0) + np.roll(a, 1, 1) + np.roll(a, -1, 1)) / 4)[h]
+        z[s] = a
+    return z
 def put(name, a, q=82): b = np.clip(np.round(a * 2.5), 0, 250).astype(np.uint8); Image.fromarray(b).convert("RGB").save(D / name, quality=q, method=6)
 def state(**k):
     f = D / "ice.json"; s = json.loads(f.read_text()) if f.exists() else {}; s.update(k); s["run"] = f"{now:%Y-%m-%dT%H}:00Z"; f.write_text(json.dumps(s, separators=(",", ":")))
@@ -44,7 +52,7 @@ def days():
                 raw = fetch(f"{BREMEN}{H}3125/netcdf/{d[:4]}/{files[d]}", tries=3)
                 with lock: x = nc.Dataset("x", memory=raw); z = np.ma.filled(x["z"][:].astype(np.float32), np.nan); X, Y = np.array(x["x"][:]) / 1000, np.array(x["y"][:]) / 1000; x.close()
                 if Y[1] > Y[0]: z, Y = z[::-1], Y[::-1]
-                bad = ~np.isfinite(z); z = full(z, bad); z[z < 15] *= np.clip((z[z < 15] - 5) / 10, 0, 1)      # a few percent is clouds and waves, not ice
+                bad = ~np.isfinite(z); z = full(z, bad); z = calm(z, bad & (np.hypot(*np.meshgrid(X, Y)) < 130)) if H == "n" else z; z[z < 15] *= np.clip((z[z < 15] - 5) / 10, 0, 1)      # a few percent is clouds and waves, not ice
                 k = [round(float(v), 3) for v in (X[0] - 1.5625, Y[0] + 1.5625)]; grid[H] = {"x0": k[0], "y1": k[1], "w": round(z.shape[1] * 3.125, 3), "h": round(z.shape[0] * 3.125, 3)}
                 if bad.mean() > .9: raise ValueError("empty")
                 if fine: put(f"{H}{d}h.webp", z, 84)

@@ -18,7 +18,7 @@ jobs:
         run: |
           python3 - "${{ inputs.story || 'all' }}" >> "$GITHUB_OUTPUT" <<'E'
           import json, sys
-          N = {"arctic": 8, "panama": 7, "methane": 5, "greenland": 5, "bering": 7, "barents": 7, "antarctic": 6, "cold": 5, "larsen": 6, "fram": 6, "dial": 5, "without": 5, "bed": 7, "aral": 4, "power": 5, "summer": 6, "sun": 4, "ozone": 5, "coral": 5, "rise": 5, "kelp": 5, "robots": 5, "tides": 6, "whirl": 6, "route": 6, "tour": 6}; K = [k for k in N if sys.argv[1] == "all" or k in sys.argv[1].split(",")]
+          N = {"arctic": 8, "panama": 7, "methane": 5, "greenland": 5, "bering": 7, "barents": 7, "antarctic": 6, "cold": 5, "larsen": 6, "fram": 6, "dial": 5, "without": 5, "bed": 7, "aral": 4, "power": 5, "summer": 6, "sun": 4, "ozone": 5, "coral": 5, "rise": 5, "kelp": 5, "robots": 5, "tides": 6, "whirl": 6, "route": 7, "tour": 6}; K = [k for k in N if sys.argv[1] == "all" or k in sys.argv[1].split(",")]
           print("parts=" + json.dumps([{"s": k, "n": n} for k in K for n in range(N[k])])); print("stories=" + json.dumps(K))
           E
   part:

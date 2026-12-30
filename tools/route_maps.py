@@ -10,6 +10,14 @@ from scipy import ndimage
 from skimage.graph import MCP_Geometric
 O = pathlib.Path("route"); O.mkdir(exist_ok=True); S = requests.Session(); lock = Lock(); BREMEN = "https://data.seaice.uni-bremen.de/amsr2/asi_daygrid_swath/n3125/netcdf/2026/"
 full = lambda a, bad: a[tuple(ndimage.distance_transform_edt(bad, return_distances=False, return_indices=True))]
+def calm(z, hole):
+    """The hole at the Pole (about 97 km wide on each side with AMSR2), smoothly from the ice around it: the nearest points gave a star there (30 December 2026)."""
+    i, j = np.where(hole)
+    if len(i):
+        s = np.s_[i.min() - 2:i.max() + 3, j.min() - 2:j.max() + 3]; a, h = z[s].copy(), hole[s]; a[h] = a[ndimage.binary_dilation(h, iterations=2) & ~h].mean()
+        for _ in range(3000): a[h] = ((np.roll(a, 1, 0) + np.roll(a, -1, 0) + np.roll(a, 1, 1) + np.roll(a, -1, 1)) / 4)[h]
+        z[s] = a
+    return z
 def lonlat(X, Y):
     a, e = 6378.273, 0.081816153; r = np.hypot(X, Y); s = np.radians(70); t9 = np.tan(np.pi / 4 - s / 2) / ((1 - e * np.sin(s)) / (1 + e * np.sin(s))) ** (e / 2); m = np.cos(s) / np.sqrt(1 - e * e * np.sin(s) ** 2); chi = np.pi / 2 - 2 * np.arctan(r * t9 / (a * m))
     return (np.degrees(np.arctan2(X, -Y)) - 45 + 180) % 360 - 180, np.degrees(chi + (e ** 2 / 2 + 5 * e ** 4 / 24 + e ** 6 / 12) * np.sin(2 * chi) + (7 * e ** 4 / 48 + 29 * e ** 6 / 240) * np.sin(4 * chi) + (7 * e ** 6 / 120) * np.sin(6 * chi))
@@ -45,7 +53,7 @@ def road(ice, no, old):
     return ndimage.distance_transform_edt(on), [[round(float(np.degrees(np.arctan2(v[1], v[0]))), 2), round(float(np.degrees(np.arcsin(v[2] / np.linalg.norm(v)))), 2), int(hit[max(0, k - w):k + w + 1].any())] for v, k in zip(W, j)], int(hit.sum() * 6.25), int(round(d[-1]))
 days, roads, olds = [], [], {}
 for k, (d, z, _, _) in enumerate(G):
-    bad = ~np.isfinite(z); f = full(z, bad); f[f < 15] *= np.clip((f[f < 15] - 5) / 10, 0, 1); z6 = half(f); Image.fromarray(np.clip(np.round(z6 * 2.5), 0, 250).astype(np.uint8)).convert("RGB").save(O / f"r{d:%m%d}.webp", quality=82, method=6)
+    bad = ~np.isfinite(z); f = calm(full(z, bad), bad & (np.hypot(*np.meshgrid(X, Y)) < 130)); f[f < 15] *= np.clip((f[f < 15] - 5) / 10, 0, 1); z6 = half(f); Image.fromarray(np.clip(np.round(z6 * 2.5), 0, 250).astype(np.uint8)).convert("RGB").save(O / f"r{d:%m%d}.webp", quality=82, method=6)
     ice = np.where(half(bad.astype(np.float32)) > .5, 0, z6); R = {}
     for n, no in (("strait", NORTH), ("north", STRAIT)): olds[n], *R[n] = road(ice, no, olds.get(n))
     s, o = R["strait"], R["north"]; use = "strait" if s[1] == 0 or (o[1] and s[1] <= o[1]) else "north"; r = R[use]; roads.append(r[0]); days.append([k, f"{d.day} {d:%B} 2026", f"r{d:%m%d}", int(r[1] == 0), r[2], use == "north" and 1 or 0, s[1], o[1]])

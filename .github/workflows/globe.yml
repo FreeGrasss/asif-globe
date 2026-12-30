@@ -20,7 +20,7 @@ jobs:
   make:
     if: ${{ !inputs.again }}
     runs-on: ubuntu-latest
-    timeout-minutes: 30      # Canada's server is slow at times: then its last maps stay (carry.py)
+    timeout-minutes: 45      # Canada's server is slow at times: then its last maps stay (carry.py)
     continue-on-error: true
     strategy:
       fail-fast: false
@@ -43,7 +43,8 @@ jobs:
         uses: actions/cache/restore@v4
         with: { path: "site/ice\nwork_level", key: "icemaps-${{ github.run_id }}", restore-keys: "icemaps-" }
       - if: matrix.part == 'ice'
-        run: pip install -q tifffile && python ice.py days drift level warm years sat fires
+        run: |      # each part has five minutes: a server that does not answer (NSIDC, 30 December 2026) must not take the others with it, and what is not made keeps its last maps
+          pip install -q tifffile; for p in days drift level warm years sat fires; do timeout 300 python ice.py $p || echo "::warning::ice.py $p stopped"; done
       - if: matrix.part == 'ice'
         uses: actions/cache/save@v4
         with: { path: "site/ice\nwork_level", key: "icemaps-${{ github.run_id }}-${{ github.run_attempt }}" }
