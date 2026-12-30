@@ -15,7 +15,7 @@ permissions:
   actions: read
   pages: write
   id-token: write
-concurrency: { group: pages, cancel-in-progress: false }
+concurrency: { group: "pages${{ inputs.again && '-again' || '' }}", cancel-in-progress: false }      # publishing once more need not wait for a run that is on its way
 jobs:
   make:
     if: ${{ !inputs.again }}
