@@ -8,7 +8,7 @@ on:
   schedule:
     - cron: '41 3 17 * *'          # the maps of now and the numbers of today
 permissions: { contents: write }
-concurrency: { group: films, cancel-in-progress: false }      # a second start waits its turn
+concurrency: { group: "films-${{ inputs.story || 'all' }}", cancel-in-progress: false }      # the same films never twice at the same time
 jobs:
   list:
     runs-on: ubuntu-latest
