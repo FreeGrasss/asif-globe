@@ -1,6 +1,7 @@
 """The weather film of the day (Freegrass, 29 December 2026: "I'm still making my daily weather videos with my old scripts. Can you make them automatically every day now with the new graphics?").
 The globe itself draws it: temperature and wind at the surface, two days back and five days ahead, the Arctic in the middle and Greenland down. One film of three rounds, a picture, a title and a text: ready to upload.
   python daily.py due                    is a new film needed? Prints "yes" or "no" and why (two a day: one after 05:00 UTC, one after 17:00 UTC)
+  python daily.py late                   has GitHub forgotten the maps of the globe? Prints "yes" or "no"
   python daily.py make <folder>          film, picture and words in <folder>. Uses the maps in site/ when `python globe.py weather` has just made them, else those of the website
   python daily.py stills <folder> [h,h]  only a few pictures, to look at (hours from now)
 Workflow "The weather film of the day". The page with the button is daily/index.html."""
@@ -27,6 +28,13 @@ def due():
     """half days: the film that was made after 05:00 UTC serves until 17:00, the one after that until 05:00 the next day"""
     half = now.replace(hour=17 if now.hour >= 17 else 5, minute=0, second=0, microsecond=0) - dt.timedelta(days=now.hour < 5) + dt.timedelta(hours=12 * (now.hour < 5)); r = release(); made = re.search(r"Made (\d{4}-\d\d-\d\d \d\d:\d\d) UTC", (r or {}).get("body") or "")
     last = dt.datetime.strptime(made[1], "%Y-%m-%d %H:%M") if made else None; yes = not last or last < half or not any(a["name"].endswith(".mp4") for a in r["assets"]); print("yes" if yes else "no"); print("half day", half, "| last film", last, file=sys.stderr)
+
+
+def late():
+    """has GitHub forgotten to start "The globe"? NOAA's run of 00, 06, 12 and 18 UTC is complete some five hours later. "yes": the website still has an older one, no run is on its way, and nothing was tried in the last two hours"""
+    q = now - dt.timedelta(hours=4, minutes=50); want = q.replace(hour=q.hour // 6 * 6, minute=0, second=0, microsecond=0); have = dt.datetime.strptime(json.loads(web(f"{FROM}weather.json?f={time.time()}"))["run"][:16], "%Y-%m-%dT%H:%M")
+    a = urllib.request.Request(f"https://api.github.com/repos/{REPO}/actions/workflows/globe.yml/runs?per_page=10", headers={"User-Agent": "ASIF Charts"} | ({"Authorization": f"Bearer {os.environ['GH_TOKEN']}"} if os.environ.get("GH_TOKEN") else {})); R = json.loads(urllib.request.urlopen(a, timeout=60).read())["workflow_runs"]
+    busy = [x["id"] for x in R if x["status"] != "completed" or now - dt.datetime.strptime(x["created_at"], "%Y-%m-%dT%H:%M:%SZ") < dt.timedelta(hours=2)]; print("yes" if have < want and not busy else "no"); print("the website has the run of", have, "| there should be", want, "| on its way or just done", busy, file=sys.stderr)
 
 
 # what is added to every picture: the days on a line, and where we are; white is what has been, orange is forecast
@@ -164,5 +172,6 @@ def card(release, folder):
 if __name__ == "__main__":
     if sys.argv[1] == "card": card(*sys.argv[2:4])
     elif sys.argv[1] == "due": due()
+    elif sys.argv[1] == "late": late()
     elif sys.argv[1] == "make": make(sys.argv[2])
     elif sys.argv[1] == "stills": stills(sys.argv[2], [float(q) for q in sys.argv[3].split(",")] if len(sys.argv) > 3 else (2, 40, 90))
