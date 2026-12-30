@@ -48,14 +48,14 @@ jobs:
       - id: p
         run: |      # every machine films the same story: the one that is on the website now
           pip install -q playwright; curl -sf https://freegrasss.github.io/asif-globe/arctic.json -o arctic.json
-          echo "parts=$(python3 tools/film/forecast.py plan arctic.json 10)" >> "$GITHUB_OUTPUT"
+          echo "parts=$(python3 tools/film/forecast.py plan arctic.json 40)" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4
         with: { name: forecast-words, path: arctic.json, retention-days: 2 }
-  part:
+  part:      # a sentence a machine: a picture takes about four seconds, so half an hour each; twelve together, because GitHub gives us twenty and the charts need some too
     needs: plan
     runs-on: ubuntu-latest
     timeout-minutes: 120
-    strategy: { fail-fast: false, matrix: { span: "${{ fromJSON(needs.plan.outputs.parts) }}" } }
+    strategy: { fail-fast: false, max-parallel: 12, matrix: { span: "${{ fromJSON(needs.plan.outputs.parts) }}" } }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
