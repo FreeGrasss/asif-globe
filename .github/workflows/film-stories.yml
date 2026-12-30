@@ -24,8 +24,8 @@ jobs:
   part:
     needs: list
     runs-on: ubuntu-latest
-    timeout-minutes: 120
-    strategy: { fail-fast: false, matrix: { p: "${{ fromJson(needs.list.outputs.parts) }}" } }
+    timeout-minutes: 170
+    strategy: { fail-fast: false, max-parallel: 13, matrix: { p: "${{ fromJson(needs.list.outputs.parts) }}" } }      # GitHub gives this account twenty machines: the maps of now must never wait for a film
     steps:
       - uses: actions/checkout@v4
       - run: pip install -q playwright && sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-inter >/dev/null; mkdir out; python tools/film/story.py part ${{ matrix.p.s }} ${{ matrix.p.n }} out/1${{ matrix.p.n }}.mp4
