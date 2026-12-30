@@ -12,14 +12,14 @@ concurrency: { group: "films-${{ inputs.story || 'all' }}", cancel-in-progress: 
 jobs:
   list:
     runs-on: ubuntu-latest
-    outputs: { parts: "${{ steps.l.outputs.parts }}", stories: "${{ steps.l.outputs.stories }}" }
+    outputs: { parts: "${{ steps.l.outputs.parts }}", stories: "${{ steps.l.outputs.stories }}", many: "${{ steps.l.outputs.many }}" }
     steps:
       - id: l
         run: |
           python3 - "${{ inputs.story || 'all' }}" >> "$GITHUB_OUTPUT" <<'E'
           import json, sys
           N = {"arctic": 8, "panama": 7, "methane": 5, "greenland": 5, "bering": 7, "barents": 7, "antarctic": 6, "cold": 5, "larsen": 6, "fram": 6, "dial": 5, "without": 5, "bed": 7, "aral": 4, "power": 5, "summer": 6, "sun": 4, "ozone": 5, "coral": 5, "rise": 5, "kelp": 5, "robots": 5, "tides": 6, "whirl": 6, "route": 7, "tour": 6}; K = [k for k in N if sys.argv[1] == "all" or k in sys.argv[1].split(",")]
-          print("parts=" + json.dumps([{"s": k, "n": n} for k in K for n in range(N[k])])); print("stories=" + json.dumps(K))
+          print("parts=" + json.dumps([{"s": k, "n": n} for k in K for n in range(N[k])])); print("stories=" + json.dumps(K)); print("many=" + json.dumps(N))
           E
   part:
     needs: list
@@ -33,6 +33,7 @@ jobs:
         with: { name: "${{ matrix.p.s }}-${{ matrix.p.n }}", path: out, retention-days: 3 }
   join:
     needs: [list, part]
+    if: ${{ !cancelled() && needs.list.result == 'success' }}      # a chapter that failed holds up only its own story
     runs-on: ubuntu-latest
     strategy: { fail-fast: false, max-parallel: 1, matrix: { s: "${{ fromJson(needs.list.outputs.stories) }}" } }
     steps:
@@ -41,6 +42,7 @@ jobs:
         with: { path: parts, merge-multiple: true, pattern: "${{ matrix.s }}-*" }
       - env: { GH_TOKEN: "${{ github.token }}" }
         run: |
+          have=$(ls parts/*.mp4 2>/dev/null | wc -l); if [ "$have" != "${{ fromJson(needs.list.outputs.many)[matrix.s] }}" ]; then echo "::error::${{ matrix.s }}: $have chapters, not all of them. Its old film stays"; exit 1; fi
           pip install -q playwright && sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-inter >/dev/null
           f=ASIF_story_${{ matrix.s }}.mp4; python tools/film/story.py join ${{ matrix.s }} parts $f; ls -la $f
           gh release view films >/dev/null 2>&1 || gh release create films --title "Films" --notes "The stories of the globe as films. Teachers can show them as often as they like. https://asif-charts.github.io/stories.html" --latest=false
