@@ -98,7 +98,6 @@ def tell():
     def say(ch, x, k, a, b, cam, src, short=None, on=None, fly=3, long=None):
         """one sentence. short: True (also in the short story) or the words for the short one"""
         s = {"c": ch, "x": x, "k": k, "h": [a.strftime("%Y-%m-%dT%H:%MZ"), b.strftime("%Y-%m-%dT%H:%MZ")], "cam": [round(q, 1) for q in cam], "src": src, "fly": fly}
-        if cam[2] > 7.5: on = {**(on or {}), "atlas": 0}
         if on: s["on"] = on
         if long: s["long"] = long
         if short: s["short"] = short if isinstance(short, str) else 1

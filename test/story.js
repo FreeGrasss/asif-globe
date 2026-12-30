@@ -967,7 +967,7 @@
   let FC = null, SPAN8 = null; const forecast = long => async M => {
     const us = window.asifUnits?.us, neg = v => String(v).replace("-", "−"), near5 = v => v > 40 ? Math.round(v / 5) * 5 : Math.round(v), U = { T: v => `${neg(Math.round(us ? v * 1.8 + 32 : v))} ${us ? "°F" : "°C"}`, T1: v => `${neg((us ? v * 1.8 + 32 : +v).toFixed(1))} ${us ? "°F" : "°C"}`, dT: v => `${(us ? v * 1.8 : +v).toFixed(1)} ${us ? "°F" : "°C"}`, km: v => us ? `${near5(v * .621371)} miles` : `${v} km`, v: v => us ? `${near5(v * .621371)} mph` : `${v} km/h`, cm: v => us ? `${near5(v / 2.54)} inches` : `${v} cm`, hm: v => us ? `${Math.round(v * 3280.84 / 1000) * 1000}`.replace(/(\d)(\d{3})$/, "$1,$2") + " feet" : `${v * 1000}`.replace(/(\d)(\d{3})$/, "$1,$2") + " metres", mm: v => us ? `${(v / 25.4).toFixed(1)} inches` : `${v} mm` };
     const fill = x => x.replace(/\{(\w+):(-?[\d.]+)\}/g, (q, k, v) => U[k]?.(+v) ?? q), L = FC.lines.filter(q => long || q.short), C = []; const was8 = [M.span(), await M.model("gfs")]; SPAN8 ??= was8; M.span("all");
-    for (const q of L) { const c = q.c; if (C.at(-1)?.c !== c) C.push({ c, s: [] }); C.at(-1).s.push({ x: fill(!long && typeof q.short === "string" ? q.short : q.x), k: q.k, h: q.h.map(M.moment), cam: q.cam, fly: q.fly, long: q.long, src: q.src, on: { air: 1, atlas: 1, ice: q.k === "ice" ? 0 : 1, ...q.on } }); }
+    for (const q of L) { const c = q.c; if (C.at(-1)?.c !== c) C.push({ c, s: [] }); C.at(-1).s.push({ x: fill(!long && typeof q.short === "string" ? q.short : q.x), k: q.k, h: q.h.map(M.moment), cam: q.cam, fly: q.fly, long: q.long, src: q.src, on: { air: 1, atlas: fill(!long && typeof q.short === "string" ? q.short : q.x), ice: q.k === "ice" ? 0 : 1, ...q.on } }); }
     return C;
   };
 
@@ -1140,6 +1140,6 @@
     const again = performance.getEntriesByType("navigation")[0]?.type === "reload", ask = again ? null : new URLSearchParams(location.search).get("story"); if (again) share(null);      // a reload doesn't start the same story once more
      if (ALL[ask]?.day) ready9.then(ok => ok && open(ask)); else if (mine.some(q => q[0] === ask)) open(ask); else if (ask) byName(ask); window.asifStory = { open: (k, o) => o ? open(k, o) : go9(k), list: () => mine.filter(q => q[1].at && (tales === "all" || !seen().includes(q[0]))).map(([key, o]) => ({ key, name: o.name, at: o.at })), shows: () => tales !== "off" && M.mode() !== "weather", close, town: o => open("town", o), tell: k => tell(k, 1), go, lines: () => line, at: () => [line[i]?.n, i, run, el] };
   };
-  const from9 = document.currentScript?.src || "", names9 = () => { const s = document.createElement("script"); s.src = new URL("names.js?v=8", from9 || location.href).href; document.head.append(s); };      // the names of the Arctic and the stories that pop up
+  const from9 = document.currentScript?.src || "", names9 = () => { const s = document.createElement("script"); s.src = new URL("names.js?v=9", from9 || location.href).href; document.head.append(s); };      // the names of the Arctic and the stories that pop up
   const both = () => { start(); names9(); }; if (window.asifMap) both(); else addEventListener("asif-map", both, { once: true });
 })();

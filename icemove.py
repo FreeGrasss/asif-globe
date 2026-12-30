@@ -47,16 +47,21 @@ def files(H, now):
     f.close(); return want
 def holes(H, L):
     """days that AWI does not have (19 October to 17 November 2026, for instance): the map of Bremen, from the same satellite and on the same grid, but with hardly any leads in it. Gives back which days these are"""
-    import netCDF4 as nc, tifffile; from ice import BREMEN, fetch; day = lambda q: D.datetime.strptime(q, "%Y%m%d"); all_ = [(day(L[0]) + D.timedelta(days=k)).strftime("%Y%m%d") for k in range((day(L[-1]) - day(L[0])).days)]; gap, lists = [], {}
+    import netCDF4 as nc, tifffile; from ice import BREMEN, fetch; day = lambda q: D.datetime.strptime(q, "%Y%m%d"); made = holes.made = []; around = {}
+    def where(d):      # Bremen's map sometimes sees ice where there is none (the Great Lakes in October, stripes of bad weather off Newfoundland): only the ice within 125 km of what AWI had before the hole or has after it stays
+        k = (max(q for q in L if q < d), min(q for q in L if q > d))
+        if k not in around: a, b = (read(H, q) for q in k); ok = cv2.dilate((((a >= 15) & (a <= 100)) | ((b >= 15) & (b <= 100))).astype(np.uint8), cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (81, 81))); around[k] = ok > 0, (a > 100) & (b > 100)
+        return around[k]
+    all_ = [(day(L[0]) + D.timedelta(days=k)).strftime("%Y%m%d") for k in range((day(L[-1]) - day(L[0])).days)]; gap, lists = [], {}
     for d in (q for q in all_ if q not in L):
         p = W / H / f"{d}.tiff"
         try:
-            if not p.exists():
+            if not p.exists() or p.with_suffix(".bremen").exists() and p.with_suffix(".bremen").read_text() != "2":
                 y = d[:4]
                 if y not in lists: lists[y] = {m[1]: m[0] for m in re.finditer(rf"asi-AMSR2-{H}3125-(\d{{8}})-v[\d.]+\.nc", fetch(f"{BREMEN}{H}3125/netcdf/{y}/").decode("utf8", "ignore"))}
                 x = nc.Dataset("x", memory=fetch(f"{BREMEN}{H}3125/netcdf/{y}/{lists[y][d]}", tries=3)); z = np.ma.filled(x["z"][:].astype(np.float32), np.nan); Y = np.array(x["y"][:]); x.close(); z = z[::-1] if Y[1] > Y[0] else z
                 if z.shape != read(H, L[0]).shape or np.isfinite(z).mean() < .1: raise ValueError("another shape, or empty")
-                tifffile.imwrite(p, np.where(np.isfinite(z), np.clip(np.round(z), 0, 100), 255).astype(np.uint8), compression="zlib"); p.with_suffix(".bremen").write_text("")
+                ok, none = where(d); z = np.where(np.isfinite(z), np.where(ok, np.clip(np.round(z), 0, 100), 0), 255); z[none] = 255; tifffile.imwrite(p, z.astype(np.uint8), compression="zlib"); p.with_suffix(".bremen").write_text("2"); made.append(d)
             gap.append(d)
         except Exception as e: print("no map for", H, d, repr(e)[:120], flush=True)
     if gap: print(H, len(gap), "days borrowed from Bremen:", gap[0], "to", gap[-1], flush=True)
@@ -167,7 +172,7 @@ def main(H, now):
         if {d0, d1} & gap and (at[d1] - at[d0]).days == 1:
             q = wind.way(A, B, at[d0], at[d1])
             if q is not None: Z[d0] = (q * 1.1, np.zeros(2))
-    from ice import D as BOX; M = BOX / "m"; (M / "way").mkdir(parents=True, exist_ok=True); show = L[-SHOW:]; day, from_, near = maker(H, at, Z, M, land, L[-FINE:], L[-4:])
+    from ice import D as BOX; M = BOX / "m"; (M / "way").mkdir(parents=True, exist_ok=True); show = L[-SHOW:]; day, from_, near = maker(H, at, Z, M, land, L[-FINE:], [*L[-4:], *getattr(holes, "made", [])])
     with ThreadPoolExecutor(4) as ex: done = list(ex.map(day, show))
     # how far the ice went: every six hours
     c = 2 * LIM / NW; j, i = np.indices((NW, NW)); px, py = -LIM + c * (i + .5), CY[H] + LIM - c * (j + .5); gy, gx = ((Y0[H] - py) / 3.125 - .5 - K // 2) / K, ((px - X0[H]) / 3.125 - .5 - K // 2) / K; small = lambda q: (lambda g: g(q.real) + 1j * g(q.imag))(lambda r: nd.map_coordinates(r, [gy, gx], order=1, mode="nearest"))
@@ -203,7 +208,7 @@ def main(H, now):
     for p in BD.glob(f"m{H}2*.webp"):
         if p.name[2:10] not in own: p.unlink()
     print(H, "maps", len(done), "steps ahead", len(F), round(sum(p.stat().st_size for p in M.rglob(H + "*")) / 1e6, 1), "MB", f"{time.time() - t0:.0f} s", flush=True)
-    return {"days": show, "ways": ways, "fine": L[-FINE:], "hour": 18, "step": 6, "ahead": len(F), "frame": {"n": NW, "lim": LIM, "cy": CY[H]}, "grid": {"x0": X0[H], "y1": Y0[H], "w": shape[1] * 3.125, "h": shape[0] * 3.125}, "drift": sorted(own), "share": round(abs(one) / .864, 2), "turn": round(float(np.degrees(np.angle(one)))), "fit": fit.mean(0).round(2).tolist()}
+    return {"days": show, "lent": sorted(gap & set(show)), "ways": ways, "fine": L[-FINE:], "hour": 18, "step": 6, "ahead": len(F), "frame": {"n": NW, "lim": LIM, "cy": CY[H]}, "grid": {"x0": X0[H], "y1": Y0[H], "w": shape[1] * 3.125, "h": shape[0] * 3.125}, "drift": sorted(own), "share": round(abs(one) / .864, 2), "turn": round(float(np.degrees(np.angle(one)))), "fit": fit.mean(0).round(2).tolist()}
 if __name__ == "__main__":
     now = D.datetime.now(D.timezone.utc).replace(tzinfo=None); out = {}; from ice import D as BOX, state
     f = BOX / "ice.json"; old = (json.loads(f.read_text()) if f.exists() else {}).get("move") or {}
