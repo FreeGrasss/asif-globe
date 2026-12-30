@@ -43,6 +43,10 @@ CARD = """<style>body{margin:0;width:1920px;height:1080px;display:flex;flex-dire
  h1{font-size:112px;letter-spacing:-.03em;margin:0 0 26px;font-weight:700;max-width:1700px;line-height:1.08}p{font-size:42px;margin:0 0 14px;color:#bcd3e0;max-width:1500px;line-height:1.45}small{font-size:30px;color:#8fb0c4;line-height:1.6;margin-top:54px;max-width:1500px}</style>%s"""
 
 
+# every style sheet has arrived. On 30 December 2026 one of twenty machines did not get style.css, and filmed a chapter of the sea routes as a bare page
+DRESSED = "(() => { const L = [...document.querySelectorAll('link[rel=stylesheet]')]; return L.length > 1 && L.every(l => l.sheet) && getComputedStyle(document.querySelector('.gl-stage')).position !== 'static'; })()"
+
+
 def part(story, n, out, most=0):
     with sync_playwright() as p:
         b = p.chromium.launch(executable_path="/usr/bin/google-chrome", args=ARGS); g = b.new_context(viewport={"width": W, "height": H}, device_scale_factor=S).new_page(); bad = []; g.on("pageerror", lambda e: bad.append(str(e))); g.add_init_script(CLOCK)
@@ -52,7 +56,7 @@ def part(story, n, out, most=0):
         if os.environ.get("SERVE"): exec(open(os.environ["SERVE"]).read(), {"g": g})
         
         for go in range(4):                                                                            # twenty machines ask at the same moment, so one of them sometimes has to wait
-            try: g.goto(PAGE, wait_until="domcontentloaded", timeout=90000); g.wait_for_function("!!window.asifStory", timeout=120000); break
+            try: g.goto(PAGE, wait_until="domcontentloaded", timeout=90000); g.wait_for_function("!!window.asifStory", timeout=120000); g.wait_for_function(DRESSED, timeout=30000); break
             except Exception as e:
                 print("again", repr(e)[:90], flush=True); g.wait_for_timeout(8000 + 5000 * go + 1500 * n)
         else: raise SystemExit("the page does not open")
