@@ -9,7 +9,7 @@ on:
       again: { description: "Only publish once more, with the maps of this run (its number)", default: "" }
   push:
     branches: [main]
-    paths: ["globe.py", "ice.py", "icemove.py", "arctic.py", "carry.py", "test/**", "stories/**", "daily/**", ".github/workflows/globe.yml"]
+    paths: ["globe.py", "ice.py", "icemove.py", "newice.py", "tools/icemove/newice*", "arctic.py", "carry.py", "test/**", "stories/**", "daily/**", ".github/workflows/globe.yml"]
 permissions:
   contents: read
   actions: read
