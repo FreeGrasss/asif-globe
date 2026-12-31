@@ -14,8 +14,8 @@ LOOK = story.LOOK + ".gl-top{font-size:.92em} .st-bar{display:none!important}"
 load = lambda f: json.loads(Path(f).read_text())
 
 
-# how long a sentence stays in the film: long enough to say it aloud at an easy pace (about 145 words a minute), so that a voice fits over the film as it is, and the subtitles can be read
-seconds = lambda q: round(max(q["long"], len(re.findall(r"[^\s-]+", q.get("talk") or q["x"])) / 2.4 + 1.6), 1)
+# how long a sentence stays in the film: long enough to read the subtitles at an easy pace. When a voice comes, the length has to come from the voice
+seconds = lambda q: round(max(q["long"], len(q.get("read") or q["x"]) / 15.5 + 1.5), 1)
 
 
 def halves(x):
