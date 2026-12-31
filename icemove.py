@@ -27,7 +27,7 @@ def earth(H, x, y):
     k = np.pi / 2 - 2 * np.arctan(np.hypot(x, y) * T70 / (A9 * M70)); E = E9 ** 2; f = np.degrees(k + (E / 2 + 5 * E ** 2 / 24 + E ** 3 / 12) * np.sin(2 * k) + (7 * E ** 2 / 48 + 29 * E ** 3 / 240) * np.sin(4 * k))
     return (np.degrees(np.arctan2(x, -y)) - 45, f) if H == "n" else (np.degrees(np.arctan2(x, y)), -f)
 def files(H, now):
-    """the last files of 12 to 24 UTC, kept in the workflow's cache"""
+    """the last files of 12 to 24 UTC, kept in the workflow's cache. AWI puts the file of the last day there early in the morning, with holes in it, and a better one some hours later: so the last five are asked for their time, and fetched again when it has changed (31 December 2026: until then we kept the first version for good)"""
     f = ftplib.FTP("ftp.awi.de", timeout=60); f.login(); names = {}
     for back in (0, 1, 2, 3):
         y, m = (now.year * 12 + now.month - 1 - back) // 12, (now.year * 12 + now.month - 1 - back) % 12 + 1
@@ -36,15 +36,21 @@ def files(H, now):
                 q = re.search(rf"{H}h_SIC-LEADS_(\d{{8}})12_\d+\.tiff$", l)
                 if q: names[q[1]] = l
         except ftplib.error_perm: pass
-    want = sorted(names)[-(DAYS if H == "n" else 36):]; box = W / H; box.mkdir(exist_ok=True)
+    want = sorted(names)[-(DAYS if H == "n" else 36):]; box = W / H; box.mkdir(exist_ok=True); stamps = box / "times.json"; time_ = json.loads(stamps.read_text()) if stamps.exists() else {}
     for p in box.glob("*.tiff"):
         if p.stem < want[0]: p.unlink(); p.with_suffix(".bremen").unlink(missing_ok=True)
     for d in want:
         p = box / f"{d}.tiff"; lent = p.with_suffix(".bremen")
         if lent.exists():      # AWI has filled its hole: away with what we borrowed
             for q in (lent, p, *box.glob(f"{d}_*.npz"), *box.glob(f"*_{d}.npz")): q.unlink(missing_ok=True)
+        if d in want[-5:]:
+            try: t = f.sendcmd("MDTM " + names[d]).split()[-1]
+            except ftplib.Error: t = None
+            if t and time_.get(d) != t:
+                for q in (p, *box.glob(f"{d}_*.npz"), *box.glob(f"*_{d}.npz")): q.unlink(missing_ok=True)
+                time_[d] = t
         if not p.exists(): b = io.BytesIO(); f.retrbinary("RETR " + names[d], b.write); p.write_bytes(b.getvalue())
-    f.close(); return want
+    f.close(); stamps.write_text(json.dumps({d: time_[d] for d in want if d in time_})); return want
 def holes(H, L):
     """days that AWI does not have (19 October to 17 November 2026, for instance): the map of Bremen, from the same satellite and on the same grid, but with hardly any leads in it. Gives back which days these are"""
     import netCDF4 as nc, tifffile; from ice import BREMEN, fetch; day = lambda q: D.datetime.strptime(q, "%Y%m%d"); made = holes.made = []; around = {}
@@ -91,6 +97,13 @@ third = lambda d: (D.date.fromordinal(D.datetime.strptime(d, "%Y%m%d").toordinal
 def read(H, d):
     import tifffile; a = tifffile.imread(W / H / f"{d}.tiff"); p = W / "warm" / f"{H}{third(d)}.png"
     if p.exists(): a = a.copy(); a[(a <= 100) & (np.asarray(Image.open(p)) > 0)] = 0
+    return a
+def filled(H, d):
+    """the map of a day in which the places without a value (111: the satellite's data are missing there, up to a tenth of the ice on some days) have the value of the day before, or of up to four days before. For who needs one whole map: newice.py, and where there is ice for the lines of the drift. The maps of the globe do it better, with the days around it, moved along (maker)"""
+    a = read(H, d).copy()
+    for k in range(1, 5):
+        p = (D.datetime.strptime(d, "%Y%m%d") - D.timedelta(days=k)).strftime("%Y%m%d"); none = a == 111
+        if none.any() and (W / H / f"{p}.tiff").exists(): b = read(H, p); a = np.where(none & (b <= 100), b, a)
     return a
 def forms(a):
     """the small forms in the ice: what is more open than its surroundings"""
@@ -186,7 +199,7 @@ def main(H, now):
         if p.stem.split("_")[0] not in L: p.unlink()
     fit = np.array([Z[d][1] for d in sorted(Z)]); print(H, len(L), "files", L[0], L[-1], "fit standing still %.2f, moved %.2f, last days %s" % (*fit.mean(0), fit[-4:].round(2).tolist()), f"{time.time() - t0:.0f} s", flush=True)
     if fit[-5:, 1].mean() < .55 or (fit[-5:, 1] - fit[-5:, 0]).mean() < .08: print(H, "the pattern can't be followed now: nothing written"); return None
-    a = read(H, L[-1]); shape = a.shape; cy, cx = np.mgrid[K // 2:shape[0]:K, K // 2:shape[1]:K]; x, y = X0[H] + 3.125 * (cx + .5), Y0[H] - 3.125 * (cy + .5); wind = Wind(*earth(H, x, y), H); land = np.min([read(H, d) for d in L[-40::4]], 0) > 100; dist = nd.distance_transform_edt(~land)[cy, cx] * 3.125
+    a = filled(H, L[-1]); shape = a.shape; cy, cx = np.mgrid[K // 2:shape[0]:K, K // 2:shape[1]:K]; x, y = X0[H] + 3.125 * (cx + .5), Y0[H] - 3.125 * (cy + .5); wind = Wind(*earth(H, x, y), H); land = np.min([read(H, d) for d in L[-40::4]], 0) > 100; dist = nd.distance_transform_edt(~land)[cy, cx] * 3.125
     book = json.loads(urllib.request.urlopen(S + "weather.json", timeout=60).read()); wind.at = {q[0][:13].replace("-", "").replace("T", ""): q[1] for q in book["frames"]}
     # the share of the wind, per place, neighbours together
     use = []
@@ -225,7 +238,7 @@ def main(H, now):
     if len(F) < 12: print(H, "no wind for the days to come"); return None
     pack(f"{H}_ahead.webp", F)
     # the same as a speed a day, for the lines of the ice drift
-    BD = BOX / "drift"; BD.mkdir(exist_ok=True); own = []; conc = np.where(land, 0, a)[cy, cx].astype(float); ice = np.clip(nd.map_coordinates(nd.gaussian_filter((conc > 30).astype(float), .7), [gy, gx], order=1, mode="constant") * 254 + 1, 1, 255)
+    BD = BOX / "drift"; BD.mkdir(exist_ok=True); own = []; conc = np.where(land | (a > 100), 0, a)[cy, cx].astype(float); ice = np.clip(nd.map_coordinates(nd.gaussian_filter((conc > 30).astype(float), .7), [gy, gx], order=1, mode="constant") * 254 + 1, 1, 255)
     def speed(name, q): q = small(q); Image.fromarray(np.stack([np.clip(np.round((v + 90) / 180 * 254), 0, 254) for v in (q.real, q.imag)] + [ice], -1).astype(np.uint8)).save(BD / f"m{H}{name}.webp", lossless=True, method=6); own.append(name)
     for d in sorted(Z): speed(near(d, 1), (Z[d][0] + (Z[near(d, 1)][0] if near(d, 1) in Z else Z[d][0])) / 2)
     for k in range(1, 7):

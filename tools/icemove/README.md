@@ -39,3 +39,11 @@ Freegrass, 01:54: "Lets go around the arctic and cover the important seas, those
 - **Learn from AWI's own maps only.** The maps that `icemove.py` draws are smoothed with the day after. The first try learned from those, and looked better than it was.
 - On the globe (mark "New ice we expect", `youngIn()`, `youngNow()` in `test/globe.js`): the measured ice stays white, new ice is turquoise, ice that will go is orange, the yellow line is the edge on the last map. The forecast is kept every day too (`new<day>` in the release `forecasts`), and `edge()` in `score.py` lays it beside what came.
 - Not in it: how thick the ice is, the Antarctic, and lakes.
+
+## The torn map of 30 December 2026
+On the morning of 31 December AWI's first file of 30 December had no value for a large part of the American side (the final file still misses 1.3 million km² of ice; 27 December and 4 December miss 1.2). `newice.py` took the nearest sea for that, open water, and so the forecast "grew" 1.3 million km² of ice in five days, 470 thousand in Hudson Bay alone. It stood on the website from 05:24 to 07:44 Brussels time, and in the film of that morning. Since then:
+1. `files()` asks AWI for the time of the last five files and fetches them again when they have changed (the first version comes in the early morning, the better one hours later);
+2. `filled()` gives a place without a value the value of the day before (up to four days back). For 30 December: Hudson Bay 844 thousand km², the day before 850, without the repair 283;
+3. a guard in `newice.py`: when a sea loses more than 150 thousand km² in a day, or the whole Arctic changes by more than 400, there is no new forecast and the last one stays;
+4. `WRONG` in `score.py`: the forecast that began with that map is kept, but never judged and never a judge.
+When the rules are learned again (January): read the maps with `filled()` there too.

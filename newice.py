@@ -127,7 +127,11 @@ def main(now):
     import json; from pathlib import Path; from PIL import Image; import icemove as M
     H = Path(__file__).parent / "tools/icemove"; q = np.load(H / "clim25.npz"); P = Place(q["sea"]); cl = usual(q["clim"].astype(np.float32)); A, SEAS = q["area"] / 1000., q["seas"]; T = Trees(H / "newice.npz"); from ice import D as BOX; box = BOX / "m"
     L = sorted(p.stem for p in (M.W / "n").glob("2*.tiff"))[-12:]; ice = {}; sst, ts = warmth(L[-1]); warm = flat(fill(sst, np.isnan(sst)), .5) > 3
-    for d in L: c = coarse(M.read("n", d)); c = fill(c, c > 100); ice[d] = np.where(P.sea & ~warm, c, 0).astype(np.float32)      # no ice where the sea is warm
+    for d in L: c = coarse(M.filled("n", d)); c = fill(c, c > 100); ice[d] = np.where(P.sea & ~warm, c, 0).astype(np.float32)      # no ice where the sea is warm
+    # the guard: on 31 December 2026 the American side was missing in the last map, and the forecast grew 1.3 million km² of ice back, on the website and in the film. In a day no sea loses 150 thousand km², and the whole Arctic not 400
+    if len(L) > 1:
+        a9, b9 = (ice[d] >= 15 for d in L[-2:]); lost = {NAMES[n]: round(float((A * (a9 & ~b9))[P.sea & (SEAS == n)].sum() - (A * (b9 & ~a9))[P.sea & (SEAS == n)].sum())) for n in range(1, 15)}; print("from", L[-2], "to", L[-1], "thousand km² less:", lost, "together", sum(lost.values()))
+        if max(lost.values()) > 150 or abs(sum(lost.values())) > 400: raise SystemExit(f"::warning::the last map of the ice ({L[-1]}) can't be right: no new forecast")
     d0 = L[-1]; wx, run = weather(d0, now); X, r = known(P, ice, d0, wx, sst, cl); c0 = ice[d0]; F = np.repeat(((c0 >= 15) & P.sea)[None].astype(np.float32), 7, 0)
     for k in range(6): F[k + 1][r] = T(X[k])
     # what the page draws. On land the value of the nearest sea, so that nothing changes along the coasts. Lakes don't count, and neither does a speck of ice of a few cells in a fjord
