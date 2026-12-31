@@ -50,6 +50,7 @@ jobs:
           pip install -q tifffile; for p in days drift level warm years sat fires; do timeout 300 python ice.py $p || echo "::warning::ice.py $p stopped"; done
           # the ice that visibly moves: AWI's maps, the motion measured from one day to the next, and the wind of the days to come (the first run fills two weeks and takes ten minutes, after that a minute)
           pip install -q opencv-python-headless imagecodecs; timeout 2000 python icemove.py n s || echo "::warning::icemove.py stopped"
+          timeout 400 python newice.py || echo "::warning::newice.py stopped"      # where new ice comes and where ice goes in the next six days
       - if: matrix.part == 'ice'
         uses: actions/cache/save@v4
         with: { path: "site/ice\nwork_level", key: "icemaps-${{ github.run_id }}-${{ github.run_attempt }}" }

@@ -2,7 +2,7 @@
 """The Arctic forecast as a story (Freegrass, 30 December 2026: "turn the arctic weather forecast into a daily story, with a button; watch the forecast", "a short forecast, and a long one").
   python arctic.py            reads the maps in site/ (weather, sea, ice/m) and writes site/arctic.json: the sentences of the short and the long story, each with its map, its hours, its place and its source
   python arctic.py show       prints them too
-Every number is worked out here from the same maps that the globe shows. The sentences are fixed, no AI at run time. The page (forecast() in test/story.js) only turns the units: {T:-12} a temperature, {km:40} a length, {v:90} a speed in km/h, {cm:5} snow, {m:} nothing else.
+Every number is worked out here from the same maps that the globe shows. The sentences are fixed, no AI at run time. The page (forecast() in test/story.js) only turns the units: {T:-12} a temperature, {km:40} a length, {a:60} thousand km² (always metric), {v:90} a speed in km/h, {cm:5} snow, {m:} nothing else.
 Rules: say what has been and what is expected; the leads after the last map are the last ones that were measured, carried on, and the story says so; a sentence is only told when its number is worth it (the limits stand beside every part)."""
 import datetime as dt, json, math, sys, urllib.request
 from pathlib import Path
@@ -92,8 +92,20 @@ def extent():
     except Exception as e: print("::warning::no extent", repr(e)[:150]); return None
 
 
+# the seas of NSIDC (2023), as people call them, and where the camera stands for them (longitude, latitude, zoom, north up)
+TOUR = {"Bering Sea": ("the Bering Sea", [-175, 60.5, 6.2, 0]), "Chukchi Sea": ("the Chukchi Sea", [-170, 69.5, 7, 0]), "Beaufort Sea": ("the Beaufort Sea", [-140, 72, 7, 0]), "Canadian Archipelago": ("the Canadian Archipelago", [-97, 74, 5, 0]), "Hudson Bay": ("Hudson Bay", [-81, 60.5, 5.6, 0]),
+        "Gulf of St. Lawrence": ("the Gulf of St. Lawrence", [-61.5, 48, 9, 0]), "Baffin Bay & Labrador Sea": ("Baffin Bay and the Labrador Sea", [-59, 63.5, 4.4, 0]), "Greenland Sea": ("the sea east of Greenland", [-14, 72, 4.6, 0]), "Central Arctic": ("the Arctic Ocean itself", [32, 82, 4.4, 0]), "Barents Sea": ("the Barents Sea", [42, 76.5, 5.4, 0]),
+        "Kara Sea": ("the Kara Sea", [69, 74.5, 6, 0]), "Laptev Sea": ("the Laptev Sea", [126, 75.5, 6.5, 0]), "East Siberian Sea": ("the East Siberian Sea", [162, 72.5, 6.5, 0]), "Sea of Okhotsk": ("the Sea of Okhotsk", [148, 55.5, 5.4, 0])}
+def blows(u, v):
+    """where a wind comes from, in words"""
+    return ["north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west"][round((math.degrees(math.atan2(-u, -v)) % 360) / 45) % 8]
+ten = lambda v: round(v / 10) * 10 if v >= 45 else round(v / 5) * 5      # thousand km2, as somebody would say it
+
+
 def tell():
-    air, ice = Air(), Ice(); t0, tz = now - 48 * H, min(air.t[-1], now + 120 * H); GFS = f"NOAA GFS, run of {air.run.day} {air.run:%B}, {air.run:%H} UTC"; AWI = "Ice: AWI (AMSR2)"; OURS = f"{AWI} · Motion: our own measurement"; EST = f"{AWI} · Forecast of the ice: ours, from the wind of NOAA GFS"
+    """An ice forecast (Freegrass, 31 December 2026: "It's an ice forecast right? We're not the weather service. We only use the weather to predict the ice. So lets go around the arctic and cover the important seas, those that will gain most ice, or lose it"). First the trip round the seas (newice.py), then the ice that moves, and only that weather that does something to the ice"""
+    air, ice = Air(), Ice(); L0 = ice.last; t5 = L0 + 120 * H; tz = min(air.t[-1], t5); GFS = f"NOAA GFS, run of {air.run.day} {air.run:%B}, {air.run:%H} UTC"; AWI = "Ice: AWI (AMSR2)"; EST = f"{AWI} · Forecast of the ice: ours, from the weather of NOAA GFS"; MOVE = f"{AWI} · Way of the ice: ours, from the wind of NOAA GFS"
+    N = json.loads((B / "ice/m/new.json").read_text()); assert N["day"] == ice.j["days"][-1], "the new ice belongs to another day"
     out, facts = [], {}
     def say(ch, x, k, a, b, cam, src, short=None, on=None, fly=3, long=None):
         """one sentence. short: True (also in the short story) or the words for the short one"""
@@ -102,99 +114,64 @@ def tell():
         if long: s["long"] = long
         if short: s["short"] = short if isinstance(short, str) else 1
         out.append(s)
-    HL = {"hl": 1}; TOP = [-45, 90, 1.35]; back, ahead_, seas, cold, end = "The last two days", "The storms", "The ice moves", "Cold and mild", "In five days"
-    lon = lambda v: (v + 540) % 360 - 180
-    # ------------------------------------------------ the last two days
-    say(back, "This is the Arctic. First we look two days back, and then five days ahead.", "ice", t0, now, TOP, f"{AWI} · Wind: {GFS}", "The Arctic: two days back, and five days ahead.", HL, 2.5)
-    e = extent()
-    if e: say(back, e[0], "ice", now - 6 * H, now, [-45, 88, 1.7], e[1], True)
-    past = [(c, q) for q in air.lows for c in q if t0 <= c[0] <= now and c[1] > 62 and far((c[1], c[2]), (90, 0)) < 3000]
-    old = min(past, key=lambda z: z[0][3], default=None); used = []
-    storm = lambda c: float(air.w[max(0, air.i(c[0]) - 1):air.i(c[0]) + 2][:, air.near(c[1], c[2], 900)].max())
-    force = lambda v: "a hurricane" if v > 117 else "a heavy storm" if v > 88 else "a storm" if v > 74 else "a gale" if v > 61 else "strong wind"
-    if old and old[0][3] < 990:
-        c, q = old; used.append(q); v = storm(c); last = [z for z in q if z[0] <= now][-1]; p0 = place(c[1], c[2]); p1 = place(last[1], last[2]); live = (now - last[0]) < 7 * H
-        x = f"There was {'a deep low' if c[3] < 970 else 'a low'} of {c[3]} hPa {p0} on {when(c[0])}, with wind up to {{v:{round(v / 5) * 5}}}."
-        say(back, x, "wind", max(t0, c[0] - 18 * H), min(now, c[0] + 18 * H), [lon(c[2]), min(c[1], 84), 2.6], GFS, None, HL)
-        if live and p1 == p0 and last[3] > c[3] + 6: say(back, f"By now it has lost its strength: {last[3]} hPa.", "press", c[0], now, [lon(last[2]), min(last[1], 84), 2.2], GFS, None, HL)
-        if live and p1 != p0: say(back, f"By now it is {p1}, and it {'has filled up to' if last[3] > c[3] + 3 else 'stands at'} {last[3]} hPa.", "press", c[0], now, [lon(last[2]), min(last[1], 84), 2.2], GFS, None, HL)
-    # how the ice moved: the piece of sea where it went furthest
-    F = sum(z[1][-1] for z in ice.past); days2 = "two days" if len(ice.past) > 1 else "one day"; went = {n: ice.go(F, ice.box(b[2:])) for n, b in SEAS.items()}; went = {n: g for n, g in went.items() if g}; t1 = ice.last - 24 * len(ice.past) * H; facts["went"] = {n: [round(q) for q in g] for n, g in went.items()}
-    big = max(went, key=lambda n: went[n][0]); g = went[big]; m = SEAS[big]; to = goal(m[:2], g[1])
-    if g[0] > 12: say(back, f"The wind pushes the ice along. It went furthest in {big}: {{km:{round(g[0])}}} in {days2}{f', towards {to}' if to else ''}.".replace("in the north of", "in the north of"), "ice", t1, ice.last, [m[1], m[0], 6], OURS, None, None, 4, 9)
-    say(back, "The blue lines in the ice are leads, where it has opened. A satellite measures them every day, through clouds and in the dark. Come closer, and you see them travel with the ice.", "ice", t1, ice.last, [m[1], m[0], 17], OURS, None, None, 4, 11)
-    # ------------------------------------------------ the storms to come
-    nxt = []
-    for q in air.lows:
-        z = [c for c in q if now < c[0] <= tz and c[1] > 60 and far((c[1], c[2]), (90, 0)) < 3100]
-        if z: c = min(z, key=lambda c: c[3]); nxt.append((c, q))
-    nxt = sorted([n for n in nxt if n[0][3] < 985 and not (any(n[1] is u for u in used) and n[0][0] < now + 12 * H)], key=lambda n: n[0][3])[:3]; best = nxt[0] if nxt else None; nxt.sort(key=lambda n: n[0][0]); told = []
-    for n, (c, q) in enumerate(nxt):
-        v = storm(c); first = next(z for z in q if z[0] > now - 6 * H); p0, p1 = place(first[1], first[2]), place(c[1], c[2]); d = far(first[1:3], c[1:3]); here = air.near(c[1], c[2], 900); told.append(p1); again = any(q is u for u in used)
-        head = ("That same low goes on" if again else "The next one comes" if n else "Now the days ahead. A low comes") if d > 400 and p0 != p1 else None
-        x = f"{head} from {p0.split(' ', 1)[1] if p0.startswith(('over the', 'near the', 'near ', 'over ')) else p0}. On {when(c[0])} it is expected {p1}, with {c[3]} hPa and wind up to {{v:{round(v / 5) * 5}}}." if head and p0.startswith(("over", "near")) else f"{'Now the days ahead. ' if not n else ''}On {when(c[0])} a low of {c[3]} hPa is expected {p1}, with wind up to {{v:{round(v / 5) * 5}}}."
-        if v > 88: x += f" That is {force(v)}."
-        say(ahead_, x, "wind", max(now, c[0] - 30 * H), min(tz, c[0] + 6 * H), [lon(c[2]), min(c[1], 82), 2.1], GFS, f"On {when(c[0])} a low of {c[3]} hPa is expected {p1}, with wind up to {{v:{round(v / 5) * 5}}}." if c is best[0] else None, HL, 3.5, 9)
-        # what it does to the ice: the way of the ice within 900 km, from a day before to a day after
-        i, j = (max(0, min(len(ice.ahead) - 1, int(((c[0] + s * 24 * H) - ice.last).total_seconds() / 21600) - 1)) for s in (-1, 1)); mask = ice.spot(c[1], c[2], 900) & ice.ice; z = np.abs(ice.ahead[j] - ice.ahead[i]) if j > i else None
-        if z is not None and mask.sum() > 40 and np.percentile(z[mask], 90) > 25:
-            top = np.where(mask, z, 0); y9, x9 = np.unravel_index(top.argmax(), top.shape); la, lo = float(ice.LA[y9, x9]), float(ice.LO[y9, x9]); gg = ice.go(ice.ahead[j] - ice.ahead[i], ice.spot(la, lo, 220)); to = gg and goal((la, lo), gg[1]); hrs = (j - i) * 6
-            if gg: say(ahead_, f"The ice feels it. {place(la, lo)[0].upper() + place(la, lo)[1:]} the wind pushes it about {{km:{round(gg[0] / 5) * 5}}} in {'two days' if 40 < hrs < 56 else f'{hrs} hours'}{f', towards {to}' if to else ''}.", "ice", max(now, c[0] - 24 * H), min(tz, c[0] + 24 * H), [lon(lo), la, 8], EST, None, None, 4, 10)
-    if not nxt:
-        out_ = [(c, q) for q in air.lows for c in q if now + 3 * H < c[0] <= tz and 48 < c[1] < 72 and c[3] < 978 and not any(q is u for u in used)]; k = air.i(now); f = air.w[k:][:, :28]; q = np.unravel_index(f.argmax(), f.shape); c9 = (air.t[k + q[0]], float(air.la[q[1]]), lon(float(air.lo[q[2]])))
-        if out_: c, q = min(out_, key=lambda z: z[0][3]); say(ahead_, f"Now the days ahead. The Arctic itself gets no deep storm. The big one stays outside: {c[3]} hPa {place(c[1], c[2])} on {when(c[0])}, with wind up to {{v:{round(storm(c) / 5) * 5}}}.", "wind", max(now, c[0] - 30 * H), min(tz, c[0] + 9 * H), [c[2], min(c[1] + 8, 80), 1.7], GFS, f"The Arctic itself gets no deep storm in these five days. The big one stays outside: {c[3]} hPa {place(c[1], c[2])} on {when(c[0])}.", HL, 3.5, 11)
-        else: say(ahead_, f"No deep storm is expected in the Arctic in the next five days. The strongest wind there, {{v:{round(float(f.max()) / 5) * 5}}}, comes {place(c9[1], c9[2])} on {when(c9[0])}.", "wind", now, c9[0] + 6 * H, [c9[2], min(c9[1], 82), 2], GFS, True, HL, 3.5, 9)
-    hi = [(c, q["at"]) for q in air.j["hl"] if q["k"] == "H" for c in q["at"] if air.t[c[0]] > now + 6 * H and c[2] > 64 and c[3] > 1030]
-    if hi:
-        c, q = max(hi, key=lambda z: z[0][3]); t9 = air.t[c[0]]; v9 = float(air.w[c[0]][air.near(c[2], c[1], 300)].mean()); say(ahead_, f"And {place(c[2], c[1])} the air is heavy: a high of {c[3]} hPa on {when(t9)}. In the middle of it there is hardly any wind{', the sky is often clear, and the cold can build up' if now.month in (10, 11, 12, 1, 2, 3) else ''}.", "press", max(now, t9 - 24 * H), min(tz, t9 + 12 * H), [lon(c[1]), min(c[2], 82), 2], GFS, None, HL, 3.5, 10)
-    # ------------------------------------------------ where the ice goes
-    j = min(len(ice.ahead) - 1, int((tz - ice.last).total_seconds() / 21600) - 1); i = max(0, int((now - ice.last).total_seconds() / 21600) - 1); D = ice.ahead[j] - ice.ahead[i]; nd = round((j - i) / 4); fut = {n: ice.go(D, ice.box(b[2:])) for n, b in SEAS.items()}; fut = {n: g for n, g in fut.items() if g}; facts["will go"] = {n: [round(q) for q in g] for n, g in fut.items()}
-    five = {4: "four", 5: "five", 6: "six", 3: "three"}.get(nd, str(nd))
-    say(seas, f"The last map of the ice is from {when(ice.last)}. After that nobody has measured it yet, so we let the wind of the forecast push it. The leads you see are the last measured ones, carried on. New ones will open, and we can't know where.", "ice", now, now + 48 * H, [0, 86, 2.2], EST, f"The last map of the ice is from {when(ice.last)}. After that the wind of the forecast pushes it, with the last measured leads in it.", None, 4, 12)
-    big = max((n for n in fut if n != "Fram Strait"), key=lambda n: fut[n][0]); g = fut[big]; m = SEAS[big]; to = goal(m[:2], g[1])
-    if g[0] > 20: say(seas, f"In {big} it goes furthest: about {{km:{round(g[0] / 5) * 5}}} in {five} days{f', towards {to}' if to else ''}.", "ice", now, tz, [m[1], m[0], 6.5], EST, True, None, 4, 10)
+    HL = {"hl": 1}; TOP = [-45, 90, 1.35]; first, trip, moves, weather, end = "The last map", "Round the Arctic", "The ice moves", "What the weather does", "In five days"; lon = lambda v: (v + 540) % 360 - 180; until = day(t5); d0 = f"{L0.day} {L0:%B}"
+    # ------------------------------------------------ what was measured
+    e = extent(); x0 = f"This is the ice of the Arctic on {d0}, the last day that it was measured."
+    say(first, x0 + (" " + e[0].replace(f"On {d0} there was", "That day there was") if e and f"On {d0} " in e[0] else ""), "ice", L0 - 6 * H, L0, TOP, f"{AWI}" + (f" · {e[1]}" if e else ""), x0, {"air": 0}, 2.5)
+    say(first, f"Now we go five days ahead, to {until}. The measured ice stays white. New ice that we expect is turquoise, ice that will go is orange, and the yellow line is the edge of {d0}.", "ice", L0, tz, [-45, 88, 1.8], EST, f"Now five days ahead. Turquoise is new ice that we expect, orange is ice that will go, and the yellow line is the edge of {d0}.", {"air": 0}, 3, 11)
+    # ------------------------------------------------ the trip: only the seas where something happens, from the Bering Sea eastward round the Pole
+    S = {q["name"]: q for q in N["seas"]}; ch = {n: S[n]["ice"][5] - S[n]["ice"][0] for n in TOUR}; us = {n: S[n]["usual"][5] for n in TOUR}; facts["change"] = {n: [round(ch[n]), round(us[n])] for n in TOUR}
+    big = sorted((n for n in TOUR if abs(ch[n]) >= 14), key=lambda n: -abs(ch[n])); lose = [n for n in big if ch[n] < 0][:1]; big = [n for i, n in enumerate(big) if i < 7 or n in lose]; three = big[:3]; used = {"wind": 0, "rate": 0}; most = max(big, key=lambda n: ch[n], default=None); least = min(big, key=lambda n: ch[n], default=None); told = 0
+    for n in [n for n in TOUR if n in big]:
+        name, cam = TOUR[n]; q = S[n]; d, u, T = ch[n], us[n], q["T"]; w = math.hypot(*q["wind"]); frm = blows(*q["wind"]); cap = name[0].upper() + name[1:]; many = name.startswith("Baffin"); a = f"{{a:{ten(abs(d))}}}"; melt = now.month in (4, 5, 6, 7, 8)
+        if d > 0:
+            x = f"{cap} {'get' if many else 'gets'} the most new ice: about {a} more by {until}." if n == most and d >= 40 else f"In {name} we expect about {a} more ice by {until}."
+            why = ((f" The wind comes from the {frm} and pushes the ice out" + (f", and at {{T:{T:.0f}}} the open water behind it freezes over." if T < -6 else f". It is {{T:{T:.0f}}} there.") if not used["wind"] else f" Here too the wind comes from the {frm}" + (f", and it is {{T:{T:.0f}}}." if used["wind"] == 1 else f", at {{T:{T:.0f}}}.")) if w > 3 and frm in ("north", "north-east", "north-west") else f" It is cold enough: {{T:{T:.0f}}} along the edge of the ice." if T < -6 else f" It is only just cold enough: {{T:{T:.0f}}} along the edge, and the sea freezes at about {{T:-2}}." if T < -2 else "")
+        else:
+            x = f"{cap} {'lose' if many else 'loses'} the most: about {a} of ice by {until}." if n == least and d <= -25 else f"In {name} we expect about {a} of ice to go by {until}."
+            why = f" It is {{T:{T:.0f}}} there" + (f", with wind from the {frm}." if w > 3 else ".") if not melt or T > 0 else (f" The wind comes from the {frm}." if w > 3 else "")
+        rate = "" if melt and d < 0 and abs(u) < 5 else (" That is a lot more than usual for these days." if not used["rate"] else " Also a lot more than usual." if used["rate"] == 1 else " More than usual as well.") if u > 0 and d > 1.8 * u and d - u > 20 else " For these days that is less than usual." if u > 0 and 0 < d < .6 * u and u - d > 12 else " Normally the ice grows there in these days." if d < 0 and u > 5 else " Normally the ice shrinks there in these days." if d > 0 and u < -8 else " It melts faster than usual." if d < 0 and u < 0 and d < 1.5 * u and u - d > 20 else ""
+        used["wind"] += "wind comes from" in why; used["rate"] += "ore than usual" in rate
+        say(trip, x + why + rate, "ice", L0, tz, cam, EST, x + (rate.replace(" Also a", " That is a") if n == three[0] else "") if n in three else None, None, 4 if told else 5, 11); told += 1
+    quiet = [TOUR[n][0] for n in TOUR if abs(ch[n]) < 6 and S[n]["ice"][0] > 200]
+    if quiet and now.month in (12, 1, 2, 3): say(trip, f"In {join(quiet)} hardly anything changes: {'they are' if len(quiet) > 1 else 'it is'} full. The ice there can only get thicker now.", "ice", L0, tz, [-170, 82, 2.4], EST, None, {"air": 0}, 4)
+    A5, U5 = N["all"][5] - N["all"][0], N["usual"][5]; facts["all"] = [round(A5), round(U5)]
+    if abs(A5) >= 40: say(trip, f"All seas together: about {{a:{ten(abs(A5))}}} {'more' if A5 > 0 else 'less'} ice by {until}. " + (f"In an ordinary year since 2012 it was about {{a:{ten(abs(U5))}}}." if A5 * U5 > 0 and abs(U5) > 40 else ""), "ice", L0, tz, TOP, EST, True, {"air": 0}, 4, 9)
+    # ------------------------------------------------ the ice that moves with the wind
+    j = min(len(ice.ahead) - 1, int((tz - L0).total_seconds() / 21600) - 1); W = ice.ahead[j]; fut = {n: ice.go(W, ice.box(b[2:])) for n, b in SEAS.items()}; fut = {n: g for n, g in fut.items() if g}; facts["will go"] = {n: [round(q) for q in g] for n, g in fut.items()}
+    big9 = max((n for n in fut if n != "Fram Strait"), key=lambda n: fut[n][0]); g = fut[big9]; m = SEAS[big9]; to = goal(m[:2], g[1])
+    if g[0] > 20: say(moves, f"And the ice that is there keeps moving. In {big9} it goes furthest: about {{km:{round(g[0] / 5) * 5}}} by {until}{f', towards {to}' if to else ''}. The openings you see are the last measured ones, carried on. New ones will come, and nobody knows where.", "ice", L0, tz, [m[1], m[0], 7], MOVE, None, None, 4, 12)
     if "Fram Strait" in fut:
         g = fut["Fram Strait"]; s = -g[0] * math.cos(R(g[1])); a = abs(s)
-        say(seas, f"Fram Strait is the door to the Atlantic. {f'In {five} days the ice goes about {{km:{round(a / 5) * 5}}} south there. What passes will melt' if s > 12 else f'The wind holds the door almost shut: in {five} days the ice hardly goes south there' if s > -12 else f'Now the wind blows the other way, and pushes the ice about {{km:{round(a / 5) * 5}}} back north'}.", "ice", now, tz, [-6, 79.3, 13], EST, None, None, 4, 11)
+        say(moves, f"Fram Strait is the door to the Atlantic. {f'By {until} the ice goes about {{km:{round(a / 5) * 5}}} south there. What passes will melt' if s > 12 else f'The wind holds the door almost shut: by {until} the ice hardly goes south there' if s > -12 else f'Now the wind blows the other way, and pushes the ice about {{km:{round(a / 5) * 5}}} back north'}.", "ice", L0, tz, [-6, 79.3, 9], MOVE, None, None, 4, 10)
     off = []
     for n, la, lo, deg in COASTS:
-        near = ice.spot(la, lo, 160); full = float((near & ice.ice).sum() / near.sum()); gg = ice.go(D, near) if full > .42 else None      # there has to be ice on that coast
+        near = ice.spot(la, lo, 160); full = float((near & ice.ice).sum() / near.sum()); gg = ice.go(W, near) if full > .42 else None      # there has to be ice on that coast
         if gg: off.append((gg[0] * math.cos(R(gg[1] - deg)), n, la, lo))
-    off.sort(reverse=True); facts["from the coast"] = [[round(o[0]), o[1], round(float((ice.spot(o[2], o[3], 160) & ice.ice).sum() / ice.spot(o[2], o[3], 160).sum()), 2)] for o in off]
+    off.sort(reverse=True); facts["from the coast"] = [[round(o[0]), o[1]] for o in off]
     if off and off[0][0] > 25:
-        o = off[0]; Tc = float(air.T[air.i(now):][:, air.near(o[2], o[3], 200)].mean()); facts["cold at the coast"] = round(Tc, 1); say(seas, f"{o[1]} the wind pushes the ice away from the land, about {{km:{round(o[0] / 5) * 5}}}. Behind it open water can come. {'In this cold it freezes over again within days: that is how a lot of new ice is made.' if Tc < -12 else 'It is not cold enough there to close it quickly.' if Tc > -4 else 'After that it slowly freezes over again.'}", "ice", now, tz, [lon(o[3]), o[2], 11], EST, None, None, 4, 12)
-    # ------------------------------------------------ cold and mild
-    k0 = air.i(now); k5 = air.i(tz); N80 = air.la > 80; mean = lambda k: float((air.T[k][N80] * air.A[N80]).sum() / air.A[N80].sum()); m24 = lambda k: float(np.mean([mean(q) for q in range(max(0, k - 4), min(len(air.t), k + 5))])); a80, b80 = m24(k0), m24(k5 - 4); facts["north of 80"] = [round(a80, 1), round(b80, 1)]
-    d = b80 - a80; say(cold, f"North of 80 degrees it is {{T:{a80:.0f}}} now, on average. In five days {'it is about the same' if abs(d) < 1.5 else f'that becomes {{T:{b80:.0f}}}, ' + ('a little ' if abs(d) < 4 else '') + ('milder' if d > 0 else 'colder')}.", "temp", now, tz, [-45, 90, 1.5], GFS, True, None, 4, 9)
-    sea = air.LA > 78; land = np.zeros_like(sea); f = air.T[k0:k5 + 1]; box = lambda la0, la1, w, e: (air.LA > la0) & (air.LA < la1) & ((air.LO - w) % 360 <= e - w)
-    GL = box(60, 83.6, -72, -18); f1 = np.where(GL | (air.LA < 58), 99, f); q = np.unravel_index(f1.argmin(), f1.shape); la, lo = float(air.la[q[1]]), lon(float(air.lo[q[2]])); say(cold, f"The coldest place outside Greenland is {place(la, lo)}: {{T:{f1.min():.0f}}} on {when(air.t[k0 + q[0]])}.", "temp", max(now, air.t[k0 + q[0]] - 24 * H), air.t[k0 + q[0]], [lo, min(la, 80), 2.4], GFS, None, None, 3.5)
-    top = box(66, 79, -48, -30); f3 = np.where(top, f, 99); q = np.unravel_index(f3.argmin(), f3.shape); say(cold, f"On top of Greenland, on more than {{hm:3}} of ice, it gets as cold as {{T:{f3.min():.0f}}}.", "temp", max(now, air.t[k0 + q[0]] - 18 * H), min(tz, air.t[k0 + q[0]] + 6 * H), [-39, 73, 3], GFS, None, None, 3.5, 7) if f3.min() < -25 else None
-    pole = (air.LA > 81.5) & ~box(80, 83.7, -95, -20); f2 = np.where(pole, f, -99); q = np.unravel_index(f2.argmax(), f2.shape); warm = float(f2.max()); la, lo = float(air.la[q[1]]), lon(float(air.lo[q[2]])); facts["mildest over the ice"] = [round(warm, 1), la, lo]
-    if warm > -8 and now.month not in (6, 7, 8): say(cold, f"Mild air comes in over the ice {place(la, lo)}. It reaches {{T:{warm:.0f}}} there on {when(air.t[k0 + q[0]])}{', in the middle of the polar night' if now.month in (11, 12, 1) else ''}.", "temp", max(now, air.t[k0 + q[0]] - 36 * H), min(tz, air.t[k0 + q[0]] + 6 * H), [lo, min(la, 84), 2.3], GFS, None, HL, 3.5, 9)
-    # ------------------------------------------------ the sea gives its warmth away
-    try:
-        sj = json.loads((B / "sea/sea.json").read_text()); fr = [(UT(q[0]), q[1]) for q in sj["currents"]]; r = sj["r"]["sst"]; rd = lambda n: (lambda a: r[0] + a / 255 * (r[1] - r[0]))(np.asarray(Image.open(B / f"sea/{n}c.webp").convert("RGB"))[..., 2].astype(np.float32))
-        near = min(fr, key=lambda q: abs((q[0] - now).total_seconds())); W = rd(near[1]); s = W.shape[0] // 180; W = W[:45 * s].reshape(45, s, 360, s).mean((1, 3)); open_ = (W > .5) & (air.LA > 62)      # where it is land the water of the nearest coast is filled in: the ice map says what is sea
-        lm = np.asarray(Image.open(B / "sea/land.webp").convert("L")) if (B / "sea/land.webp").exists() else None; lm = None if lm is None else np.asarray(Image.fromarray(lm).resize((360, 180), Image.BOX))[:45]
-        SEA = np.zeros_like(open_)
-        for b in ((68, 80, 12, 55), (70, 80, -12, 12), (62, 72, -5, 12), (62, 67, -62, -53), (62, 66, -38, -26)): SEA |= box(*b)
-        if lm is not None: SEA &= (lm < 40) if lm[5:20, 0:10].mean() < 128 else (lm > 215)
-        gap = np.where(open_ & SEA, W - f, -99); q = np.unravel_index(gap.argmax(), gap.shape); la, lo = float(air.la[q[1]]), lon(float(air.lo[q[2]])); big = float(gap.max()); T9, W9, V9 = float(f[q]), float(W[q[1], q[2]]), float(air.w[k0 + q[0]][q[1], q[2]]); facts["sea and air"] = [round(big, 1), round(T9, 1), round(W9, 1), round(V9), la, lo]
-        if big > 14: say("The sea gives its warmth away", f"Here cold air comes off the ice and blows over open water. {place(la, lo)[0].upper() + place(la, lo)[1:]} the air is {{T:{T9:.0f}}} and the water {{T:{W9:.0f}}} on {when(air.t[k0 + q[0]])}. The sea warms the air, and gets colder itself.", "temp", max(now, air.t[k0 + q[0]] - 24 * H), min(tz, air.t[k0 + q[0]] + 6 * H), [lo, la, 3.4], f"Air: {GFS} · Water: NOAA RTOFS", None, None, 4, 12)
-        z0, z1 = near, max((q for q in fr if q[0] <= tz), key=lambda q: q[0]); d9 = rd(z1[1])[:45 * s].reshape(45, s, 360, s).mean((1, 3)) - W; pieces = {"the Barents Sea": (69.5, 79, 18, 52, 40, 74), "the Greenland Sea": (71, 79, -14, 10, 0, 74.5), "the Norwegian Sea": (63, 70, -5, 10, 2, 67), "the Kara Sea": (71, 80, 58, 90, 72, 75), "the Bering Sea": (56, 65, -180, -163, -174, 60), "the Chukchi Sea": (67, 72, -180, -160, -170, 69.5)}; dd = {}
-        for n, b in pieces.items():
-            m9 = box(*b[:4]) & (W > -1.2) & ((lm < 40) if lm is not None and lm[5:20, 0:10].mean() < 128 else (lm > 215) if lm is not None else True)
-            if m9.sum() > 15: dd[n] = float((d9 * air.A)[m9].sum() / air.A[m9].sum())
-        facts["water"] = {n: round(v, 2) for n, v in dd.items()}
-        if dd:
-            n = min(dd, key=dd.get); v = dd[n]; nd9 = (z1[0] - z0[0]).days
-            if v < -.12: say("The sea gives its warmth away", f"So the water cools down. In {n} it loses about {{dT:{abs(v):.1f}}} at the surface in {({3: 'three', 4: 'four', 5: 'five', 6: 'six'}).get(nd9, nd9)} days. When it reaches {{T1:-1.8}}, new ice begins.", "sst", z0[0], z1[0], [pieces[n][4], pieces[n][5], 3], "NOAA RTOFS, an ocean model", None, None, 3.5, 10)
-    except Exception as e: print("::warning::arctic.py, the sea:", repr(e)[:200])
-    # ------------------------------------------------ snow
-    fall = air.rain[k0:k5 + 1].mean(0) * (air.t[k5] - air.t[k0]).total_seconds() / 3600; fz = air.T[k0:k5 + 1].mean(0) < -1; m9 = (air.LA > 65) & fz; q = np.unravel_index(np.where(m9, fall, 0).argmax(), fall.shape); mm = float(fall[q]); la, lo = float(air.la[q[0]]), lon(float(air.lo[q[1]])); facts["snow"] = [round(mm), la, lo]
-    if mm > 20: say("Snow", f"The most snow is expected {place(la, lo)}: in five days as much as {{mm:{round(mm / 5) * 5}}} of water, all of it frozen. That is roughly {{cm:{round(mm / 5) * 5}}} of fresh snow.", "rain", now, tz, [lo, min(la, 80), 2.6], GFS, None, None, 3.5, 9)
+        o = off[0]; Tc = float(air.T[air.i(now):][:, air.near(o[2], o[3], 200)].mean()); facts["cold at the coast"] = round(Tc, 1); say(moves, f"{o[1]} the wind pushes the ice away from the land, about {{km:{round(o[0] / 5) * 5}}}. Behind it open water can come. {'In this cold it freezes over again within days: that is how a lot of new ice is made.' if Tc < -12 else 'It is not cold enough there to close it quickly.' if Tc < -2 else 'With the sun of the season it can stay open.'}", "ice", L0, tz, [lon(o[3]), o[2], 11], MOVE, None, None, 4, 11)
+    # ------------------------------------------------ the weather that does something to the ice: the deepest low that comes near it, and the warmth
+    storm = lambda c: float(air.w[max(0, air.i(c[0]) - 1):air.i(c[0]) + 2][:, air.near(c[1], c[2], 900)].max()); nxt = []
+    for q in air.lows:
+        z = [c for c in q if now < c[0] <= tz and c[1] > 56]
+        for c in z:
+            i, j2 = (max(0, min(len(ice.ahead) - 1, int(((c[0] + s * 24 * H) - ice.last).total_seconds() / 21600) - 1)) for s in (-1, 1)); mask = ice.spot(c[1], c[2], 900) & ice.ice
+            if j2 > i and mask.sum() > 40: v = np.abs(ice.ahead[j2] - ice.ahead[i]); nxt.append((float(np.percentile(v[mask], 90)), c, i, j2, mask))
+    nxt.sort(key=lambda n: -n[0]); facts["push"] = [[round(n[0]), n[1][3], place(n[1][1], n[1][2])] for n in nxt[:3]]
+    if nxt and nxt[0][0] > 22 and nxt[0][1][3] < 995:
+        p9, c, i, j2, mask = nxt[0]; v = storm(c); z = np.abs(ice.ahead[j2] - ice.ahead[i]); top = np.where(mask, z, 0); y9, x9 = np.unravel_index(top.argmax(), top.shape); la, lo = float(ice.LA[y9, x9]), float(ice.LO[y9, x9]); gg = ice.go(ice.ahead[j2] - ice.ahead[i], ice.spot(la, lo, 220)); to = gg and goal((la, lo), gg[1]); hrs = (j2 - i) * 6
+        x = f"On {when(c[0])} a low of {c[3]} hPa is expected {place(c[1], c[2])}, with wind up to {{v:{round(v / 5) * 5}}}."
+        say(weather, x, "wind", max(L0, c[0] - 30 * H), min(tz, c[0] + 6 * H), [lon(c[2]), min(c[1], 82), 2.3], GFS, None, {**HL, "veil": 1}, 3.5, 8)
+        if gg: say(weather, f"The ice feels that. {place(la, lo)[0].upper() + place(la, lo)[1:]} the wind pushes it about {{km:{round(gg[0] / 5) * 5}}} in {'two days' if 40 < hrs < 56 else f'{hrs} hours'}{f', towards {to}' if to else ''}.", "ice", max(L0, c[0] - 24 * H), min(tz, c[0] + 24 * H), [lon(lo), la, 8], MOVE, None, HL, 4, 10)
+    k0 = air.i(now); k5 = air.i(tz); N80 = air.la > 80; mean = lambda k: float((air.T[k][N80] * air.A[N80]).sum() / air.A[N80].sum()); m24 = lambda k: float(np.mean([mean(q) for q in range(max(0, k - 4), min(len(air.t), k + 5))])); a80, b80 = m24(k0), m24(k5 - 4); facts["north of 80"] = [round(a80, 1), round(b80, 1)]; d = b80 - a80
+    f = air.T[k0:k5 + 1]; box = lambda la0, la1, w, e: (air.LA > la0) & (air.LA < la1) & ((air.LO - w) % 360 <= e - w); pole = (air.LA > 81.5) & ~box(80, 83.7, -95, -20); f2 = np.where(pole, f, -99); q = np.unravel_index(f2.argmax(), f2.shape); warm = float(f2.max()); la, lo = float(air.la[q[1]]), lon(float(air.lo[q[2]])); facts["mildest over the ice"] = [round(warm, 1), la, lo]
+    grow = "The colder it is, the faster the ice gets thicker." if b80 < -12 else "At this temperature the ice hardly gets thicker." if b80 > -4 else ""
+    if now.month not in (6, 7, 8): say(weather, f"North of 80 degrees it is {{T:{a80:.0f}}} now, on average. By {until} {'it is about the same' if abs(d) < 1.5 else f'that becomes {{T:{b80:.0f}}}'}. {grow}".strip(), "temp", now, tz, [-45, 90, 1.5], GFS, None, None, 4, 9)
+    if warm > -8 and now.month not in (6, 7, 8): say(weather, f"Mild air comes in over the ice {place(la, lo)}. It reaches {{T:{warm:.0f}}} there on {when(air.t[k0 + q[0]])}{', in the middle of the polar night' if now.month in (11, 12, 1) else ''}.", "temp", max(now, air.t[k0 + q[0]] - 36 * H), min(tz, air.t[k0 + q[0]] + 6 * H), [lo, min(la, 84), 2.3], GFS, None, HL, 3.5, 9)
     # ------------------------------------------------ the end
-    say(end, f"So this is how the Arctic may look on {day(tz)}. The first two days of a forecast are good, the last ones much less. The ocean always has the last word.", "ice", tz - 24 * H, tz, TOP, f"{EST} · Wind: {GFS}", f"This is how it may look on {day(tz)}. The first days of a forecast are good, the last ones much less.", HL, 4, 9)
+    say(end, f"So this is how the ice may look on {until}. We tried this forecast on 241 days that it had never seen: {{judge}} The ocean always has the last word.", "ice", tz - 24 * H, tz, TOP, EST, f"This is how the ice may look on {until}. The first days of a forecast are better than the last ones.", {"air": 0}, 4, 12)
+    J = json.loads((Path(__file__).parent / "tools/icemove/newice.json").read_text()); out[-1]["x"] = out[-1]["x"].replace("{judge}", J["say"])
     return {"made": now.strftime("%Y-%m-%dT%H:%MZ"), "run": air.run.strftime("%Y-%m-%dT%H:%MZ"), "ice": ice.last.strftime("%Y-%m-%dT%H:%MZ"), "lines": out, "facts": facts}
 
 

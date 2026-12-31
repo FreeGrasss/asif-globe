@@ -7,8 +7,8 @@ PARTS = (("weather", "weather.json", 36), ("past", "past/weather.json", 96), ("a
 def web(name, base): return urllib.request.urlopen(base + name, timeout=60).read()
 def names(part, old):
     if part == "air": return [g + n for _, n in old["frames"] for g in old["gas"]]
-    if part == "sea": return ["sea/land"] + [f"sea/{n}w" for _, n in old.get("waves", [])] + [f"sea/{n}c" for _, n in old["currents"]]
-    if part == "deep": return [f"deep/land{z}" for z in old["depths"]] + [f"deep/{n}c{z}" for _, n in old["frames"] for z in old["depths"]]
+    if part == "sea": return ["sea/land"] + [f"sea/{n}w" for _, n in old.get("waves", [])] + [f"sea/{n}c" for _, n in old["currents"]] + ([f"sea/{n}s" for _, n in old["currents"]] if old.get("salt") else [])
+    if part == "deep": return [f"deep/land{z}" for z in old["depths"]] + [f"deep/{n}c{z}" for _, n in old["frames"] for z in old["depths"]] + [f"deep/{n}t{z}" for _, n in old.get("ts", []) for z in old["depths"]]
     if part == "anom": return [f"anom/{f[1]}a" for f in old["frames"]]
     d = "" if part == "weather" else part + "/"; L = old.get("layers"); sets = ["", "p"] + ["j"] * (not L or "jet" in L or "water" in L) + ["r"] * (not L or "rain" in L)
     sets += ["v"] * ("river" in (L or []))

@@ -1,6 +1,7 @@
 /* only what the globe has more than the weather map of the website (style.css) */
 .test main { padding-top: 0; } .test .night { margin-top: 0; padding-top: 1.2rem; min-height: 100vh; }
 .gl-ice { font-size: .9rem; font-weight: 600; opacity: .95; } .gl-ice:empty { display: none; }
+.gl-young { display: flex; flex-wrap: wrap; gap: .1rem .8rem; font-size: .8rem; font-weight: 500; opacity: .95; margin-top: .15rem; grid-column: 1 / -1; } .gl-young[hidden] { display: none; } .gl-young span { display: inline-flex; align-items: center; gap: .35rem; white-space: nowrap; } .gl-young i { width: .72rem; height: .72rem; border-radius: 3px; } .gl-young .gl-line9 { height: 0; width: 1rem; border-radius: 0; border-top: 2px solid #ffdb5c; }
 .gl-yr { display: grid; gap: .5rem; margin: .1rem 0 .3rem; } .gl-yr[hidden] { display: none; }
 .gl-two { display: flex; align-items: center; gap: .6rem; } .gl-two[hidden] { display: none; } .gl-two select { flex: 1; font: inherit; font-size: .88rem; color: #e6eff5; background: rgba(120, 165, 195, .16); border: 0; border-radius: 8px; padding: .35rem .5rem; } .gl-two option { color: #13293d; }
 #moving [data-do=two] { font-weight: 600; }

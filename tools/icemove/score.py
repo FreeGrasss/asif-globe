@@ -1,10 +1,12 @@
-"""How good is our forecast of the ice? (Freegrass, 31 December 2026: "If we keep them, and compare them with the actual figures a few days later, we can see how far we are off, and keep getting better and better at it.")
+"""How good is our forecast of the ice? Its way (this row and the next ones) and, since the same night, its edge: new ice and ice that goes (edge(), newice.py). (Freegrass, 31 December 2026: "If we keep them, and compare them with the actual figures a few days later, we can see how far we are off, and keep getting better and better at it.")
   python tools/icemove/score.py        once after every run of "The globe" (.github/workflows/forecast-check.yml)
 1. keep: the forecast that the globe shows (ice/m/way/n_ahead.webp: how far the ice goes after the last measured map) is put away once for every last measured day, with what is needed to judge it: the way of the day before,
    the Navy's forecast of the same days (HYCOM, daily means), and where the ice was. kept/f<day>.npz, and in the release "forecasts" of this repository.
 2. score: as soon as the real way of those days has been measured, the two are laid beside each other, one to six days after the start. Always the whole way since the start, in km, at the place where the ice should be.
    Beside us: "still" (the ice does not move), "same" (it goes on as on the last measured day) and "navy" (as it comes, and times 0.6: with that it fits the radar best, see FIT in test/globe.js).
    Two judges: our own measured ways (many places, but the same method as our start, and 13% slow beside buoys) and the buoys of the IABP (few places, but they know).
+3. the edge: new<day>.webp and new<day>.json are the forecast of newice.py (the chance of ice for six days, 25 km), kept as it was. The measured map of a later day stands in the forecast of that day. Beside us: "still" (nothing changes) and, for how much ice there is, "usual" (the change of an ordinary year).
+   edge.csv: wrong = thousand km² where the forecast says ice and there was none, or the other way round; all = how far the whole amount was off; seas = the same per sea, added up.
 Out: score.csv (a row per forecast, day ahead, judge and method: number of places, median error, the middle 90% of it, mean way, and how much of the real way the forecast makes) and score.json (all of them together, for the page)."""
 import csv, datetime as D, io, json, sys, urllib.request
 from pathlib import Path
@@ -81,6 +83,23 @@ def score(d, z, real, ice, buoys):
             a, b = np.array(B).transpose(1, 0, 2); x, y = a.T; c, r = np.clip(((x + LIM) / C).astype(int), 0, N - 1), np.clip(((CY + LIM - y) / C).astype(int), 0, N - 1); t = (b[:, 0] - x) + 1j * (b[:, 1] - y); u = good[r, c] & (np.abs(t) < 90 * k)
             if u.sum() >= 5: rows += [[d, k, "buoys", n, *judge(pick(F[k - 1], x[u], y[u]), t[u])] for n, F in M.items() if len(F) >= k]
     return rows
+def keep_new():
+    """the new ice that the globe shows today"""
+    j = json.loads(get(S + "ice/m/new.json")); d = j["day"]
+    if (KEEP / f"new{d}.webp").exists(): return None
+    b = get(f"{S}ice/m/new.webp?v={d}{j['run'][5:13]}"); (KEEP / f"new{d}.webp").write_bytes(b); (KEEP / f"new{d}.json").write_text(json.dumps(j, separators=(",", ":"))); return d
+def edge():
+    """every kept forecast of the edge beside the maps that were measured later"""
+    q = np.load(Path(__file__).parent / "clim25.npz"); sea, A, seas = q["sea"], q["area"] / 1000., q["seas"]; n = sea.shape[0]; L = {}
+    for f in sorted(KEEP.glob("new*.webp")): a = picture(f.read_bytes()).reshape(-1, *sea.shape, 3); L[f.stem[3:]] = (a[..., 0] / 250., a[0, ..., 1] / 2.5, json.loads(f.with_suffix(".json").read_text()))
+    rows = []; per = lambda m: np.array([(A * m)[sea & (seas == k)].sum() for k in range(1, 15)])
+    for d, (F, c, j) in L.items():
+        for k in range(1, 7):
+            if near(d, k) not in L: continue
+            t = (L[near(d, k)][1] >= 15) & sea; now = (c >= 15) & sea; P = {"ours": F[k] >= .5, "still": now}; T = per(t); U = per(now) + np.array([z["usual"][k] for z in j["seas"]])
+            for name, m in P.items(): rows.append([d, k, name, round(float((A * ((m & sea) != t)).sum()), 1), round(float(abs(per(m).sum() - T.sum())), 1), round(float(np.abs(per(m) - T).sum()), 1)])
+            rows.append([d, k, "usual", "", round(float(abs(U.sum() - T.sum())), 1), round(float(np.abs(U - T).sum()), 1)])
+    return rows
 def together(rows):
     """all forecasts together: the mean over the forecasts, only days that every method has"""
     out = {}
@@ -112,7 +131,13 @@ def main():
         for r in score(d, z, real, ice, buoys): rows[tuple(map(str, r[:4]))] = r
     R = [rows[k] for k in sorted(rows)]
     with open("score.csv", "w", newline="") as o: w = csv.writer(o); w.writerow(HEAD); w.writerows(R)
-    T = together(R); Path("score.json").write_text(json.dumps({"made": f"{D.datetime.now(D.timezone.utc):%Y-%m-%dT%H:%MZ}", "forecasts": len({r[0] for r in R}), "first": min((r[0] for r in R), default=None), "score": T}, indent=1))
+    try:      # the edge of the ice
+        print("new ice kept:", keep_new()); E = edge(); old = {tuple(r[:3]): r for r in (list(csv.reader(open("edge.csv")))[1:] if Path("edge.csv").exists() else [])}; old.update({tuple(map(str, r[:3])): r for r in E}); E = [old[k] for k in sorted(old)]
+        with open("edge.csv", "w", newline="") as o: w = csv.writer(o); w.writerow(["start", "days", "method", "wrong", "all", "seas"]); w.writerows(E)
+        EG = {n: [{"days": k, "forecasts": len(q), "wrong": round(float(np.mean([float(r[3]) for r in q])), 1) if n != "usual" else None, "all": round(float(np.mean([float(r[4]) for r in q])), 1), "seas": round(float(np.mean([float(r[5]) for r in q])), 1)} for k in range(1, 7) if (q := [r for r in E if r[2] == n and int(r[1]) == k])] for n in ("ours", "still", "usual")}
+        for n, L in EG.items(): print("edge", f"{n:6}", " ".join(f"{e['days']}d {e['wrong']} / {e['all']} / {e['seas']} ({e['forecasts']})" for e in L))
+    except Exception as e: print("::warning::the edge:", repr(e)[:200]); EG = {}
+    T = together(R); Path("score.json").write_text(json.dumps({"made": f"{D.datetime.now(D.timezone.utc):%Y-%m-%dT%H:%MZ}", "forecasts": len({r[0] for r in R}), "first": min((r[0] for r in R), default=None), "score": T, "edge": EG}, indent=1))
     print("new:", new, "| forecasts judged:", len({r[0] for r in R}))
     for j, q in T.items():
         for n, L in q.items(): print(f"{j:6} {n:11}", " ".join(f"{e['days']}d {e['median']:5.1f} ({e['share']:.2f}, {e['forecasts']})" for e in L))

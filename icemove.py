@@ -144,6 +144,9 @@ class Wind:
             if p is None: return None
             out += (a * (p * (1 - w) + q * w) + b) * ((e - t).total_seconds() / 86400); t = e
         return out
+def shores(r, bad):
+    """What stands on land is only seen when the wind pushes the ice away from the coast: then it comes out behind it. The nearest sea alone gave a comb of stripes there (31 December 2026), so it is drawn softly, the softer the further inland"""
+    far = cv2.distanceTransform(bad.astype(np.uint8), cv2.DIST_L2, 5); soft = [cv2.GaussianBlur(r.astype(np.float32), (0, 0), g) for g in (4, 12)]; t = np.clip(far / 14, 0, 1); return np.where(bad, soft[0] * (1 - t) + soft[1] * t, r)
 def maker(H, at, Z, M, land, fine, redo):
     """the maps of the days, for the daily run (main) and for the years behind us (tools/icemove/history.py). at: day to moment, Z: day to its way, fine: the days that get a map at 3 km too, redo: the days that are made again"""
     sys.path.insert(0, "."); from ice import calm, full
@@ -166,7 +169,7 @@ def maker(H, at, Z, M, land, fine, redo):
         s = n9 = 0
         for e, b, k in parts: q = read(H, e); g = (q <= 100).astype(np.float32); u, v, wt = big(b.real) / 3.125, -big(b.imag) / 3.125, float(np.exp(-k * k)); s = s + wt * warp(np.where(q > 100, 0, q).astype(np.float32), u, v); n9 = n9 + wt * warp(g, u, v)
         own = read(H, d).astype(np.float32); own[own > 100] = np.nan; r = np.where(n9 > .05, s / np.maximum(n9, 1e-3), np.nan); mix = np.clip(n9 / .4, 0, 1); r = np.where(np.isnan(own), r, np.where(np.isnan(r), own, r * mix + own * (1 - mix))); r[land & (np.hypot(X0[H] + 3.125 * (xx + .5), Y0[H] - 3.125 * (yy + .5)) > 200)] = np.nan
-        bad = np.isnan(r); X, Y = X0[H] + 3.125 * (xx + .5), Y0[H] - 3.125 * (yy + .5); r = full(r, bad); r = calm(r, bad & (np.hypot(X, Y) < 200)) if H == "n" else r; o = 100 - r; o = np.where(o < 25, o * (1.45 - .45 * o / 25), o); r = 100 - o; low = r < 15; r[low] *= np.clip((r[low] - 5) / 10, 0, 1)
+        bad = np.isnan(r); X, Y = X0[H] + 3.125 * (xx + .5), Y0[H] - 3.125 * (yy + .5); r = full(r, bad); r = shores(r, bad); r = calm(r, bad & (np.hypot(X, Y) < 200)) if H == "n" else r; o = 100 - r; o = np.where(o < 25, o * (1.45 - .45 * o / 25), o); r = 100 - o; low = r < 15; r[low] *= np.clip((r[low] - 5) / 10, 0, 1)
         q = lambda name, z, k: Image.fromarray(np.clip(np.round(z * 2.5), 0, 250).astype(np.uint8)).convert("RGB").save(M / name, quality=k, method=6)
         q(f"{H}{d}.webp", r.reshape(shape[0] // 2, 2, shape[1] // 2, 2).mean((1, 3)), 82)
         if d in fine: q(f"{H}{d}h.webp", r, 82)

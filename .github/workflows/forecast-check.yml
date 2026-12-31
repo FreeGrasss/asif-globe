@@ -20,8 +20,8 @@ jobs:
         run: |
           pip install -q numpy pillow scipy
           gh release view forecasts >/dev/null 2>&1 || gh release create forecasts --latest=false -t "Our forecasts of the ice, kept and checked" -n "Every day the forecast that the globe shows, put away before the days are there, and score.csv: how far it was off afterwards. Made by tools/icemove/score.py."
-          mkdir -p kept; gh release download forecasts -p 'score.*' --clobber || true
-          for k in $(seq 0 20); do d=$(date -u -d "$k days ago" +%Y%m%d); gh release download forecasts -p "f$d.npz" -D kept 2>/dev/null || true; done; ls kept | wc -l; ls kept > before.txt
+          mkdir -p kept; gh release download forecasts -p 'score.*' --clobber || true; gh release download forecasts -p 'edge.csv' --clobber || true
+          for k in $(seq 0 20); do d=$(date -u -d "$k days ago" +%Y%m%d); gh release download forecasts -p "f$d.npz" -p "new$d.*" -D kept 2>/dev/null || true; done; ls kept | wc -l; ls kept > before.txt
           python tools/icemove/score.py
           for f in $(ls kept); do grep -qx "$f" before.txt || gh release upload forecasts "kept/$f"; done      # a forecast is never written over: that is the whole idea
-          gh release upload forecasts score.csv score.json --clobber
+          gh release upload forecasts $(ls score.csv score.json edge.csv 2>/dev/null) --clobber

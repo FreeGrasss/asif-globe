@@ -31,7 +31,7 @@ def part(f, span, out, most=0):
             except Exception as e: print("again", repr(e)[:120], flush=True); g.wait_for_timeout(8000 + 5000 * go + 700 * a)
         else: raise SystemExit("the page does not open")
         g.add_style_tag(content=LOOK); g.evaluate("asifStory.open('forecastlong')"); g.wait_for_function("asifStory.lines().length > 0", timeout=60000); k9 = g.evaluate("asifStory.lines().length"); assert k9 == len(j["lines"]), (k9, len(j["lines"]))
-        g.evaluate(f"document.querySelector('.st-name').textContent = 'Arctic forecast, {when.day} {when:%B %Y}'"); g.wait_for_timeout(6000)
+        g.evaluate(f"document.querySelector('.st-name').textContent = 'Arctic sea ice forecast, {when.day} {when:%B %Y}'"); g.wait_for_timeout(6000)
         # the hours of every sentence are fetched before they are filmed, so nothing arrives halfway
         for i in range(max(0, a - 1), b_ + 1):
             g.evaluate(f"asifStory.tell({i}); asifStory.go(false)"); h0, h1 = g.evaluate(f"asifStory.lines()[{i}].h"); g.wait_for_timeout(1500)
@@ -49,18 +49,18 @@ def part(f, span, out, most=0):
         x.stdin.close(); x.wait(); print(f"{span}: {k} pictures, {k / FPS:.0f} s, errors {bad}"); assert not bad and k > 20; b.close()
 
 
-U = {"T": lambda v: f"{v} °C".replace("-", "−"), "T1": lambda v: f"{v} °C".replace("-", "−"), "dT": lambda v: f"{v} °C", "km": lambda v: f"{v} km", "v": lambda v: f"{v} km/h", "mm": lambda v: f"{v} mm", "cm": lambda v: f"{v} cm", "hm": lambda v: f"{int(v) * 1000:,} metres"}
+U = {"T": lambda v: f"{v} °C".replace("-", "−"), "T1": lambda v: f"{v} °C".replace("-", "−"), "dT": lambda v: f"{v} °C", "a": lambda v: f"{int(v)},000 km²" if int(v) < 1000 else f"{int(v) * 1000:,} km²", "km": lambda v: f"{v} km", "v": lambda v: f"{v} km/h", "mm": lambda v: f"{v} mm", "cm": lambda v: f"{v} cm", "hm": lambda v: f"{int(v) * 1000:,} metres"}
 plain = lambda s: re.sub(r"\{(\w+):(-?[\d.]+)\}", lambda m: U[m[1]](m[2]), s)
 CARD = """<style>body{margin:0;width:1280px;height:720px;overflow:hidden;font-family:Inter,system-ui,sans-serif;color:#eef5f9;background:radial-gradient(120%% 90%% at 50%% 20%%,#17415f,#0a1b2b 70%%)}main{height:720px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center}h1{font-size:64px;letter-spacing:-.03em;margin:0 0 16px}p{font-size:27px;margin:0 0 8px;color:#bcd3e0;line-height:1.45}small{font-size:18px;color:#8fb0c4;line-height:1.6;margin-top:34px;max-width:980px}</style><main>%s</main>"""
-COVER = """<style>body{margin:0;width:1280px;height:720px;overflow:hidden;font-family:Inter,system-ui,sans-serif}img{position:absolute;left:0;top:0;width:1280px}i{position:absolute;inset:0;background:linear-gradient(rgba(4,14,24,.0) 40%%,rgba(4,14,24,.92) 88%%)}b{position:absolute;left:48px;white-space:nowrap;text-shadow:0 3px 14px rgba(4,14,24,.9);font-weight:800}</style><img src="data:image/jpeg;base64,%s"><i></i><b style="top:478px;font-size:60px;color:#ffb37e">ARCTIC FORECAST</b><b style="top:546px;font-size:112px;letter-spacing:-.02em;color:#fff">%s</b>"""
+COVER = """<style>body{margin:0;width:1280px;height:720px;overflow:hidden;font-family:Inter,system-ui,sans-serif}img{position:absolute;left:0;top:0;width:1280px}i{position:absolute;inset:0;background:linear-gradient(rgba(4,14,24,.0) 40%%,rgba(4,14,24,.92) 88%%)}b{position:absolute;left:48px;white-space:nowrap;text-shadow:0 3px 14px rgba(4,14,24,.9);font-weight:800}</style><img src="data:image/jpeg;base64,%s"><i></i><b style="top:478px;font-size:60px;color:#ffb37e">ARCTIC ICE FORECAST</b><b style="top:546px;font-size:112px;letter-spacing:-.02em;color:#fff">%s</b>"""
 
 
 def join(f, folder):
     import base64
-    j = load(f); F = Path(folder); T = lambda s: dt.datetime.strptime(s[:13], "%Y-%m-%dT%H"); A, Z = T(j["lines"][0]["h"][0]), max(T(q["h"][1]) for q in j["lines"]); d = lambda t: f"{t:%b} {t.day}"; title = f"Arctic Weather Forecast ({d(A)} - {d(Z)}, {Z.year})"; run = dt.datetime.strptime(j["run"][:13], "%Y-%m-%dT%H"); ice = dt.datetime.strptime(j["ice"][:13], "%Y-%m-%dT%H"); made = dt.datetime.now(dt.timezone.utc)
+    j = load(f); F = Path(folder); T = lambda s: dt.datetime.strptime(s[:13], "%Y-%m-%dT%H"); A, Z = T(j["lines"][0]["h"][0]), max(T(q["h"][1]) for q in j["lines"]); d = lambda t: f"{t:%b} {t.day}"; title = f"Arctic Sea Ice Forecast ({d(A)} - {d(Z)}, {Z.year})"; run = dt.datetime.strptime(j["run"][:13], "%Y-%m-%dT%H"); ice = dt.datetime.strptime(j["ice"][:13], "%Y-%m-%dT%H"); made = dt.datetime.now(dt.timezone.utc)
     P = sorted(F.glob("part_*.mp4"), key=lambda q: int(re.findall(r"part_(\d+)", q.name)[0])); long = lambda q: float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(q)], capture_output=True, text=True).stdout)
     # the picture for YouTube: the storm of the day, or the ice
-    best = next((i for i, q in enumerate(j["lines"]) if q["c"] == "The storms"), 0); piece = next(q for q in P if (lambda a, b: a <= best <= b)(*map(int, re.findall(r"part_(\d+)-(\d+)", q.name)[0]))); subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-sseof", "-3", "-i", str(piece), "-frames:v", "1", "-vf", "crop=iw:ih*0.62:0:0,scale=1280:-2,pad=1280:720:0:0", str(F / "back.jpg")], check=True)
+    best = next((i for i, q in enumerate(j["lines"]) if q["c"] == "Round the Arctic"), 0); piece = next(q for q in P if (lambda a, b: a <= best <= b)(*map(int, re.findall(r"part_(\d+)-(\d+)", q.name)[0]))); subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-sseof", "-3", "-i", str(piece), "-frames:v", "1", "-vf", "crop=iw:ih*0.62:0:0,scale=1280:-2,pad=1280:720:0:0", str(F / "back.jpg")], check=True)
     with sync_playwright() as p:
         b = p.chromium.launch(executable_path="/usr/bin/google-chrome", args=ARGS); g = b.new_context(viewport={"width": 1280, "height": 720}, device_scale_factor=2).new_page()
         g.set_content(CARD % "<h1>Look around yourself</h1><p>Turn the globe, zoom in, and watch the ice move:<br><b style='color:#fff'>asif-charts.github.io</b></p><p style='margin-top:18px'>New every day. Talk about it on the Arctic Sea Ice Forum.</p><small>Weather: NOAA GFS. Ice: Alfred Wegener Institute (AWI), AMSR2; its motion and the forecast of it are our own, so the leads after the last measured day are the last ones that were measured, carried on. Water: NOAA RTOFS. Extent: JAXA.<br>Map and film: ASIF Charts by FreeGrass, made with the help of AI.</small>"); g.wait_for_timeout(400); g.screenshot(path=str(F / "end.png"))
@@ -76,11 +76,11 @@ def join(f, folder):
     for q in j["lines"]:
         if q["c"] != was: say.append("\n" + q["c"].upper()); was = q["c"]
         say.append(plain(q["x"]))
-    text = f"""The weather and the ice of the Arctic, two days back and five days ahead, on our own globe.
+    text = f"""Where will the sea ice of the Arctic grow in the next five days, and where will it go? A trip round the seas, on our own globe.
 {chr(10).join(say)}
 
 HOW IT IS MADE
-The weather comes from NOAA's GFS model. The ice is measured by satellite (AMSR2), and mapped by the Alfred Wegener Institute. How it moves we measure ourselves. The last map of the ice is of {ice.day} {ice:%B}: after that the wind of the forecast pushes it, and the leads (openings) in it are the last ones that were measured. The sentences are made from the numbers of the day.
+The ice is measured by satellite (AMSR2), and mapped by the Alfred Wegener Institute. How it moves we measure ourselves. The weather comes from NOAA's GFS model. The last map of the ice is of {ice.day} {ice:%B}: after that the wind of the forecast pushes it, and the leads (openings) in it are the last ones that were measured. Turquoise is the new ice that we expect, orange the ice that will go. That forecast is our own too: it learned from the ice and the weather of the years since 2021. The sentences are made from the numbers of the day.
 
 Fly over this map yourself:
 https://asif-charts.github.io/earth.html

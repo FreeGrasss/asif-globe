@@ -1,0 +1,4 @@
+{"say": "after five days the amount of ice was about {a:80} off. If you say that nothing changes, you are {a:280} off.",
+ "judged": "241 forecasts, July 2025 to December 2026, with rules learned until June 2025 (tools/icemove/learn/learn.py, 31 December 2026)",
+ "off_thousand_km2": {"days": [1, 2, 3, 4, 5, 6], "ours": [36, 53, 61, 72, 79, 95], "usual change of the date": [39, 60, 75, 90, 101, 113], "nothing changes": [63, 121, 173, 230, 280, 340]},
+ "wrong_area_thousand_km2": {"ours": [286, 356, 404, 447, 487, 527], "nothing changes": [333, 460, 551, 628, 693, 758]}}
