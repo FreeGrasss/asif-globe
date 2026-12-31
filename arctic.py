@@ -93,6 +93,7 @@ def extent():
 
 
 # the seas of NSIDC (2023), as people call them, and where the camera stands for them (longitude, latitude, zoom, north up)
+SIZE = {"Central Arctic": 4585, "Canadian Archipelago": 829, "Beaufort Sea": 683, "Chukchi Sea": 756, "Bering Sea": 2296, "East Siberian Sea": 717, "Laptev Sea": 499, "Kara Sea": 900, "Barents Sea": 1542, "Greenland Sea": 2571, "Baffin Bay & Labrador Sea": 2707, "Gulf of St. Lawrence": 680, "Hudson Bay": 1253, "Sea of Okhotsk": 1595}      # thousand km², from clim25.npz
 TOUR = {"Bering Sea": ("the Bering Sea", [-175, 60.5, 6.2, 0]), "Chukchi Sea": ("the Chukchi Sea", [-170, 69.5, 7, 0]), "Beaufort Sea": ("the Beaufort Sea", [-140, 72, 7, 0]), "Canadian Archipelago": ("the Canadian Archipelago", [-97, 74, 5, 0]), "Hudson Bay": ("Hudson Bay", [-81, 60.5, 5.6, 0]),
         "Gulf of St. Lawrence": ("the Gulf of St. Lawrence", [-61.5, 48, 9, 0]), "Baffin Bay & Labrador Sea": ("Baffin Bay and the Labrador Sea", [-59, 63.5, 4.4, 0]), "Greenland Sea": ("the sea east of Greenland", [-14, 72, 4.6, 0]), "Central Arctic": ("the Arctic Ocean itself", [32, 82, 4.4, 0]), "Barents Sea": ("the Barents Sea", [42, 76.5, 5.4, 0]),
         "Kara Sea": ("the Kara Sea", [69, 74.5, 6, 0]), "Laptev Sea": ("the Laptev Sea", [126, 75.5, 6.5, 0]), "East Siberian Sea": ("the East Siberian Sea", [162, 72.5, 6.5, 0]), "Sea of Okhotsk": ("the Sea of Okhotsk", [148, 55.5, 5.4, 0])}
@@ -133,7 +134,9 @@ def tell():
         rate = "" if melt and d < 0 and abs(u) < 5 else (" That is a lot more than usual for these days." if not used["rate"] else " Also a lot more than usual." if used["rate"] == 1 else " More than usual as well.") if u > 0 and d > 1.8 * u and d - u > 20 else " For these days that is less than usual." if u > 0 and 0 < d < .6 * u and u - d > 12 else " Normally the ice grows there in these days." if d < 0 and u > 5 else " Normally the ice shrinks there in these days." if d > 0 and u < -8 else " It melts faster than usual." if d < 0 and u < 0 and d < 1.5 * u and u - d > 20 else ""
         used["wind"] += "wind comes from" in why; used["rate"] += "ore than usual" in rate
         say(trip, x + why + rate, "ice", L0, tz, cam, EST, x + (rate.replace(" Also a", " That is a") if n == three[0] else "") if n in three else None, None, 4 if told else 5, 11); told += 1
-    quiet = [TOUR[n][0] for n in TOUR if abs(ch[n]) < 6 and S[n]["ice"][0] > 200]
+    even = [n for n in TOUR if n not in big and abs(ch[n]) < 14 and S[n]["ice"][0] < .95 * SIZE[n] and min(S[n]["new"], S[n]["gone"]) >= 15][:1]      # as much comes as goes: that is not a sea that is full (31 December 2026: it said so of the Labrador Sea)
+    for n in even: say(trip, f"In {TOUR[n][0]} about as much new ice comes as old ice goes: some {{a:{ten((S[n]['new'] + S[n]['gone']) / 2)}}} each." + (" In other years it grows there in these days." if us[n] > 20 else ""), "ice", L0, tz, TOUR[n][1], EST, None, None, 5, 11)
+    quiet = [TOUR[n][0] for n in TOUR if abs(ch[n]) < 6 and S[n]["ice"][0] >= .95 * SIZE[n]]
     if quiet and now.month in (12, 1, 2, 3): say(trip, f"In {join(quiet)} hardly anything changes: {'they are' if len(quiet) > 1 else 'it is'} full. The ice there can only get thicker now.", "ice", L0, tz, [-170, 82, 2.4], EST, None, {"air": 0}, 4)
     A5, U5 = N["all"][5] - N["all"][0], N["usual"][5]; facts["all"] = [round(A5), round(U5)]
     if abs(A5) >= 40: say(trip, f"All seas together: about {{a:{ten(abs(A5))}}} {'more' if A5 > 0 else 'less'} ice by {until}. " + (f"In an ordinary year since 2012 it was about {{a:{ten(abs(U5))}}}." if A5 * U5 > 0 and abs(U5) > 40 else ""), "ice", L0, tz, TOP, EST, True, {"air": 0}, 4, 9)
