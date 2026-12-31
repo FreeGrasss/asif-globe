@@ -4,7 +4,7 @@
   python arctic.py show       prints them too
 Freegrass, 31 December 2026: "A normal forecast starts with what happened the last day for real, and then makes the forecast. This was the weather today, it rained in Antwerp, and it was dry in Brussels. For the coming days we expect between this and that much rain. If we take a range, people will take us more serious. Its a weather forecast, not a prediction market tool." And: "Keep your forecast to 5 days maximum. Focus on the next 3 days."
 So: 1. the past day, measured; 2. the next three days, always "between this and that"; 3. day four and five, short and less sure; 4. the ice, two or three sentences.
-Every number is worked out here from the same maps that the globe shows, or it was reported by an airport. "Between" is the lowest and the highest of the weather models (NOAA, ECMWF, Canada, UK Met Office), a little wider for the temperature (WIDE). The sentences are fixed, no AI at run time. The page (forecast() in test/story.js) only turns the units: {T:-12} a temperature, {dT:5} a difference, {km:40} a length, {a:60} thousand km² (always metric), {v:90} a speed in km/h, {cm:5} snow.
+Every number is worked out here from the same maps that the globe shows, or it was reported by an airport. "Between" is the lowest and the highest of the weather models (NOAA, ECMWF, Canada, UK Met Office), a little wider for the temperature (WIDE). The sentences are fixed, no AI at run time. "words" and "front" in arctic.json are the same sentences for the weather page and the front page of the website. The page (forecast() in test/story.js, asifUnits.fill() on the website) only turns the units: {T:-12} a temperature, {dT:5} a difference, {km:40} a length, {a:60} thousand km² (always metric), {v:90} a speed in km/h, {cm:5} snow.
 Rules: say what has been and what is expected; a sentence is only told when its number is worth it (the limits stand beside every part)."""
 import datetime as dt, json, math, re, sys, urllib.request
 from concurrent.futures import ThreadPoolExecutor
@@ -314,7 +314,7 @@ def tell(real=None):
         icy9 = ice.last.strftime("%Y-%m-%dT%H:%MZ")
     except Exception as e: print("::warning::no ice in this forecast:", repr(e)[:200]); icy9 = None
     say(last, "That is the forecast. We check ourselves too: in two days you see here how much of it came true.", "wind", now, t3, [-45, 82, 1.2], SPAN, True, HL, 4, 6)
-    return {"made": now.strftime("%Y-%m-%dT%H:%MZ"), "run": gfs.run.strftime("%Y-%m-%dT%H:%MZ"), "ice": icy9, "to": t3.strftime("%Y-%m-%dT%H:%MZ"), "stations": len(real.at), "models": [a.name for a in air], "lines": out, "facts": facts}, kept
+    return {"made": now.strftime("%Y-%m-%dT%H:%MZ"), "run": gfs.run.strftime("%Y-%m-%dT%H:%MZ"), "ice": icy9, "to": t3.strftime("%Y-%m-%dT%H:%MZ"), "stations": len(real.at), "models": [a.name for a in air], "lines": out, "words": [[c, " ".join(q["x"] for q in out if q["c"] == c and q is not out[-1]).replace("And the ice? ", "").replace("And what does the ice do? ", "").replace("This was the weather of the Arctic in the past day. ", "").replace(" million km² of it, and that", " million km² of ice, and that").replace(" million km² of it,", " million km² of ice,").replace(" of it than on ", " ice than on ")] for c in dict.fromkeys(q["c"] for q in out)], "front": " ".join(q["x"] for q in out if q["c"] == ahead and q.get("short")), "facts": facts}, kept
 
 
 def check(real, facts):
