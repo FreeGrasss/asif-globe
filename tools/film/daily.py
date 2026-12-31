@@ -36,7 +36,13 @@ def release():
 def due():
     """half days: the film that was made after 05:00 UTC serves until 17:00, the one after that until 05:00 the next day"""
     half = now.replace(hour=17 if now.hour >= 17 else 5, minute=0, second=0, microsecond=0) - dt.timedelta(days=now.hour < 5) + dt.timedelta(hours=12 * (now.hour < 5)); r = release(); made = re.search(r"Made (\d{4}-\d\d-\d\d \d\d:\d\d) UTC", (r or {}).get("body") or "")
-    last = dt.datetime.strptime(made[1], "%Y-%m-%d %H:%M") if made else None; yes = not last or last < half or not any(a["name"].endswith(".mp4") for a in r["assets"]); print("yes" if yes else "no"); print("half day", half, "| last film", last, file=sys.stderr)
+    last = dt.datetime.strptime(made[1], "%Y-%m-%d %H:%M") if made else None; yes = not last or last < half or not any(a["name"].endswith(".mp4") for a in r["assets"])
+    # On 31 December 2026 the film started ten seconds before the new maps were made, and showed the forecast of six hours earlier. So it waits for the run of 00 or 12 UTC, two and a half hours at most
+    if yes:
+        try: have = dt.datetime.strptime(json.loads(web(f"{FROM}arctic.json?f={time.time()}"))["run"][:16], "%Y-%m-%dT%H:%M")
+        except Exception as e: have = None; print("arctic.json:", repr(e)[:120], file=sys.stderr)
+        if (have is None or have < half - dt.timedelta(hours=5)) and now < half + dt.timedelta(hours=2, minutes=30): yes = False; print("waits for the maps of", half - dt.timedelta(hours=5), "| the website has", have, file=sys.stderr)
+    print("yes" if yes else "no"); print("half day", half, "| last film", last, file=sys.stderr)
 
 
 def late():
