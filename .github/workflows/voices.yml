@@ -1,0 +1,15 @@
+name: Voices (by hand)
+on: workflow_dispatch
+permissions: { contents: write }
+jobs:
+  voices:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: mkdir -p /tmp/out && cd /tmp/out && python3 $GITHUB_WORKSPACE/tools/film/voices.py > log.txt 2>&1 || true
+        env: { MISTRAL_API_KEY: "${{ secrets.MISTRAL_API_KEY }}" }
+      - run: |
+          cd /tmp/out; cat log.txt; git init -q -b voice-try; git add -A
+          git -c user.name=voices -c user.email=voices@example.com commit -qm "voices"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" voice-try
