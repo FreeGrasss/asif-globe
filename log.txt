@@ -1,0 +1,82 @@
+models that speak: ['voxtral-mini-tts-2603', 'voxtral-mini-tts-3', 'voxtral-mini-tts-3-0', 'voxtral-mini-tts-3-1', 'voxtral-mini-tts-latest']
+73 voices
+   {'name': 'James', 'slug': 'voice_3150', 'id': '01a14675-dc30-778a-8d01-b5dead5a522a', 'gender': 'male', 'age': None, 'languages': ['en_us'], 'tags': None}
+   {'name': 'Sheila', 'slug': 'voice_478', 'id': '01a0f6db-3095-7682-b70f-6a15ebfba70a', 'gender': 'female', 'age': None, 'languages': ['en_us'], 'tags': None}
+   {'name': 'Margaret', 'slug': 'voice_447', 'id': '01a0f6db-3084-701a-b61c-b6b755947e7f', 'gender': 'female', 'age': None, 'languages': ['en_us'], 'tags': None}
+   {'name': 'Rob', 'slug': 'voice_485', 'id': '01a0f318-4b11-7518-8ce9-69abeaf63255', 'gender': 'male', 'age': None, 'languages': ['en_us'], 'tags': None}
+   {'name': 'Paul - Sad', 'slug': 'en_paul_sad', 'id': '530e2e20-58e2-45d8-b0a5-4594f4915944', 'gender': 'male', 'age': 30, 'languages': ['en_us'], 'tags': ['heavy', 'hushed', 'sad']}
+   {'name': 'Paul - Neutral', 'slug': 'en_paul_neutral', 'id': 'c69964a6-ab8b-4f8a-9465-ec0925096ec8', 'gender': 'male', 'age': 30, 'languages': ['en_us'], 'tags': ['relaxed', 'balanced', 'neutral']}
+   {'name': 'Paul - Happy', 'slug': 'en_paul_happy', 'id': '1024d823-a11e-43ee-bf3d-d440dccc0577', 'gender': 'male', 'age': 30, 'languages': ['en_us'], 'tags': ['sunny', 'easygoing', 'happy']}
+   {'name': 'Paul - Frustrated', 'slug': 'en_paul_frustrated', 'id': '1f017bcb-02e5-460d-989b-db065c0c6122', 'gender': 'male', 'age': 30, 'languages': ['en_us'], 'tags': ['edgy', 'snappy', 'frustrated']}
+   {'name': 'Paul - Excited', 'slug': 'en_paul_excited', 'id': '5940190b-f58a-4c3e-8264-a40d63fd6883', 'gender': 'male', 'age': 30, 'languages': ['en_us'], 'tags': ['bouncy', 'spirited', 'excited']}
+   {'name': 'Paul - Confident', 'slug': 'en_paul_confident', 'id': '98559b22-62b5-4a64-a7cd-fc78ca41faa8', 'gender': 'male', 'age': 30, 'languages': ['en_us'], 'tags': ['bold', 'punchy', 'confident']}
+   {'name': 'Paul - Cheerful', 'slug': 'en_paul_cheerful', 'id': '01d985cd-5e0c-4457-bfd8-80ba31a5bc03', 'gender': 'male', 'age': 30, 'languages': ['en_us'], 'tags': ['upbeat', 'breezy', 'cheerful']}
+   {'name': 'Paul - Angry', 'slug': 'en_paul_angry', 'id': 'cb891218-482c-4392-9878-91e8d999d57a', 'gender': 'male', 'age': 30, 'languages': ['en_us'], 'tags': ['raw', 'gruff', 'angry']}
+   {'name': 'Jane - Sarcasm', 'slug': 'gb_jane_sarcasm', 'id': 'a3e41ea8-020b-44c0-8d8b-f6cc03524e31', 'gender': 'female', 'age': 30, 'languages': ['en_us'], 'tags': ['dry', 'wry', 'sarcastic']}
+   {'name': 'Jane - Confused', 'slug': 'gb_jane_confused', 'id': '7d0a90a3-c211-4489-aaa0-61269299edc7', 'gender': 'female', 'age': 30, 'languages': ['en_us'], 'tags': ['hesitant', 'uncertain', 'confused']}
+   {'name': 'Jane - Shameful', 'slug': 'gb_jane_shameful', 'id': '230ccacf-8800-4aa0-8ac2-8d004f1d9fb7', 'gender': 'female', 'age': 30, 'languages': ['en_us'], 'tags': ['quiet', 'remorseful', 'ashamed']}
+   {'name': 'Jane - Sad', 'slug': 'gb_jane_sad', 'id': 'c7a8eb83-5247-4540-89f3-6650d349100d', 'gender': 'female', 'age': 30, 'languages': ['en_us'], 'tags': ['soft', 'subdued', 'sad']}
+   {'name': 'Jane - Neutral', 'slug': 'gb_jane_neutral', 'id': '82c99ee6-f932-423f-a4a3-d403c8914b8d', 'gender': 'female', 'age': 30, 'languages': ['en_us'], 'tags': ['clear', 'measured', 'neutral']}
+   {'name': 'Jane - Jealousy', 'slug': 'gb_jane_jealousy', 'id': 'e7168caa-f7ed-4e1c-98a1-434251f4f2b0', 'gender': 'female', 'age': 30, 'languages': ['en_us'], 'tags': ['bitter', 'strained', 'jealous']}
+   {'name': 'Jane - Frustrated', 'slug': 'gb_jane_frustrated', 'id': '60844938-221d-4d1e-8233-34203f787d9f', 'gender': 'female', 'age': 30, 'languages': ['en_us'], 'tags': ['tense', 'clipped', 'frustrated']}
+   {'name': 'Jane - Curious', 'slug': 'gb_jane_curious', 'id': '5de47977-6e47-4266-a938-3bc1d76b4676', 'gender': 'female', 'age': 30, 'languages': ['en_us'], 'tags': ['inquisitive', 'open', 'curious']}
+   {'name': 'Jane - Confident', 'slug': 'gb_jane_confident', 'id': 'cbe96cf0-85ec-4a10-accb-0b35c93b6dfd', 'gender': 'female', 'age': 30, 'languages': ['en_us'], 'tags': ['assured', 'poised', 'confident']}
+   {'name': 'Hugo', 'slug': 'voice_3149', 'id': '01a14675-dc1f-7473-9675-43fb05d7d230', 'gender': 'male', 'age': None, 'languages': ['en_GB'], 'tags': None}
+   {'name': 'Howard', 'slug': 'voice_3147', 'id': '01a14675-dbff-7093-92e1-1116893dc11d', 'gender': 'male', 'age': None, 'languages': ['en_GB'], 'tags': None}
+   {'name': 'Fred', 'slug': 'voice_591', 'id': '01a14675-dbef-7259-af64-5d6d22bb3d2a', 'gender': 'male', 'age': None, 'languages': ['en_GB'], 'tags': None}
+   {'name': 'Harriet', 'slug': 'voice_590', 'id': '01a14675-dbde-703e-bddf-b373f6bf3872', 'gender': 'female', 'age': None, 'languages': ['en_GB'], 'tags': None}
+   {'name': 'David', 'slug': 'voice_1788', 'id': '01a135c4-d8bc-76fa-8d12-6dc69a48abd1', 'gender': 'male', 'age': None, 'languages': ['en_GB'], 'tags': None}
+   {'name': 'Mary', 'slug': 'voice_1787', 'id': '01a135c4-d8ab-711b-85a5-1b8a75b32785', 'gender': 'female', 'age': None, 'languages': ['en_GB'], 'tags': None}
+   {'name': 'Sky', 'slug': 'voice_1786', 'id': '01a135c4-d896-70d9-a498-2db10c5915ff', 'gender': 'female', 'age': None, 'languages': ['en_GB'], 'tags': None}
+   {'name': 'Oliver - Neutral', 'slug': 'gb_oliver_neutral', 'id': 'e3596645-b1af-469e-b857-f18ddedc7652', 'gender': 'male', 'age': 30, 'languages': ['en_gb'], 'tags': ['calm', 'even', 'neutral']}
+   {'name': 'Oliver - Sad', 'slug': 'gb_oliver_sad', 'id': 'd4101b8f-12c3-450d-a812-7d700b3a3245', 'gender': 'male', 'age': 30, 'languages': ['en_gb'], 'tags': ['low', 'hollow', 'sad']}
+   {'name': 'Oliver - Excited', 'slug': 'gb_oliver_excited', 'id': 'e8e5b1de-493c-4061-8414-e2170f9f4b6f', 'gender': 'male', 'age': 30, 'languages': ['en_gb'], 'tags': ['energetic', 'crisp', 'excited']}
+   {'name': 'Oliver - Curious', 'slug': 'gb_oliver_curious', 'id': '390c8a2b-60a6-4882-8437-c49a8bd33b63', 'gender': 'male', 'age': 30, 'languages': ['en_gb'], 'tags': ['thoughtful', 'engaged', 'curious']}
+   {'name': 'Oliver - Confident', 'slug': 'gb_oliver_confident', 'id': '8169ab87-bc99-4669-a5ec-6855860ace24', 'gender': 'male', 'age': 30, 'languages': ['en_gb'], 'tags': ['firm', 'decisive', 'confident']}
+   {'name': 'Oliver - Cheerful', 'slug': 'gb_oliver_cheerful', 'id': '5ad5d44e-6b4e-4a57-a8a8-4cae088034ed', 'gender': 'male', 'age': 30, 'languages': ['en_gb'], 'tags': ['bright', 'lively', 'cheerful']}
+   {'name': 'Oliver - Angry', 'slug': 'gb_oliver_angry', 'id': '862274a7-8333-48f7-b668-f19c932999e0', 'gender': 'male', 'age': 30, 'languages': ['en_gb'], 'tags': ['intense', 'forceful', 'angry']}
+   {'name': 'Maryam', 'slug': 'voice_479', 'id': '01a0f318-4acd-72ec-8ea3-20176aeedd4b', 'gender': 'female', 'age': None, 'languages': ['ar'], 'tags': None}
+   {'name': 'Jordi', 'slug': 'voice_3143', 'id': '01a1536e-a45b-71ee-b650-bd4dd27e1558', 'gender': 'male', 'age': None, 'languages': ['ca'], 'tags': None}
+   {'name': 'Jonas', 'slug': 'voice_3158', 'id': '01a27ceb-a595-73cc-8dc8-f5cdecfb6fd3', 'gender': 'male', 'age': None, 'languages': ['de'], 'tags': None}
+   {'name': 'Heidi', 'slug': 'voice_481', 'id': '01a0f318-4ae8-7446-a3e4-45aa092940b2', 'gender': 'female', 'age': None, 'languages': ['de'], 'tags': None}
+   {'name': 'Elena', 'slug': 'voice_483', 'id': '01a0f318-4afd-77a5-aa5e-f4d741c30187', 'gender': 'female', 'age': None, 'languages': ['es'], 'tags': None}
+   {'name': 'Baptiste', 'slug': 'voice_3161', 'id': '01a27ceb-a5db-7580-ab00-1a5666437bed', 'gender': 'male', 'age': None, 'languages': ['fr'], 'tags': None}
+   {'name': 'Julien', 'slug': 'voice_3159', 'id': '01a27ceb-a5ae-7126-bbc1-e3abb137b262', 'gender': 'male', 'age': None, 'languages': ['fr'], 'tags': None}
+   {'name': 'Marie', 'slug': 'voice_592', 'id': '01a1536e-a46c-7101-b6e9-1ebda46309fd', 'gender': 'female', 'age': None, 'languages': ['fr'], 'tags': None}
+   {'name': 'Manon', 'slug': 'voice_3137', 'id': '01a151d2-8c33-7781-a14d-bd91dd8426cc', 'gender': 'female', 'age': None, 'languages': ['fr'], 'tags': None}
+   {'name': 'Lea', 'slug': 'voice_589', 'id': '01a151d2-8c29-766d-9ca2-30f33707cef6', 'gender': 'female', 'age': None, 'languages': ['fr'], 'tags': None}
+   {'name': 'Camille', 'slug': 'voice_3141', 'id': '01a151d2-8c1f-75cf-8cdf-20f328c00764', 'gender': 'female', 'age': None, 'languages': ['fr'], 'tags': None}
+   {'name': 'Marie - Sad', 'slug': 'fr_marie_sad', 'id': '4adeb2c6-25a3-44bc-8100-5234dfc1193b', 'gender': 'female', 'age': 30, 'languages': ['fr_fr'], 'tags': ['muted', 'heavy', 'sad']}
+   {'name': 'Marie - Neutral', 'slug': 'fr_marie_neutral', 'id': '5a271406-039d-46fe-835b-fbbb00eaf08d', 'gender': 'female', 'age': 30, 'languages': ['fr_fr'], 'tags': ['composed', 'steady', 'neutral']}
+   {'name': 'Marie - Happy', 'slug': 'fr_marie_happy', 'id': '49d024dd-981b-4462-bb17-74d381eb8fd7', 'gender': 'female', 'age': 30, 'languages': ['fr_fr'], 'tags': ['warm', 'radiant', 'happy']}
+   {'name': 'Marie - Excited', 'slug': 'fr_marie_excited', 'id': '2f62b1af-aea3-4079-9d10-7ca665ee7243', 'gender': 'female', 'age': 30, 'languages': ['fr_fr'], 'tags': ['vibrant', 'bubbly', 'excited']}
+   {'name': 'Marie - Curious', 'slug': 'fr_marie_curious', 'id': 'e0580ce5-e63c-4cbe-88c8-a983b80c5f1f', 'gender': 'female', 'age': 30, 'languages': ['fr_fr'], 'tags': ['bright', 'probing', 'curious']}
+   {'name': 'Marie - Angry', 'slug': 'fr_marie_angry', 'id': 'a7c07cdc-1c35-4d87-a938-c610a654f600', 'gender': 'female', 'age': 30, 'languages': ['fr_fr'], 'tags': ['fierce', 'sharp', 'angry']}
+   {'name': 'Himanshu', 'slug': 'voice_3153', 'id': '01a155a0-3da4-72d1-90d6-848eddd4765c', 'gender': 'male', 'age': None, 'languages': ['hi'], 'tags': None}
+   {'name': 'Ananya', 'slug': 'voice_3139', 'id': '01a1536e-a3fc-7609-a855-a50b47a0a212', 'gender': 'female', 'age': None, 'languages': ['hi'], 'tags': None}
+   {'name': 'Olivia', 'slug': 'voice_3146', 'id': '01a1536e-a449-7544-a7c0-421d055d1904', 'gender': 'female', 'age': None, 'languages': ['hu'], 'tags': None}
+   {'name': 'Lorenzo', 'slug': 'voice_482', 'id': '01a0f318-4af2-7338-83be-2bdf790ea23f', 'gender': 'male', 'age': None, 'languages': ['it'], 'tags': None}
+   {'name': 'Haruto', 'slug': 'voice_3133', 'id': '01a151d2-8c66-7662-a216-d4c1f38e8642', 'gender': 'male', 'age': None, 'languages': ['ja'], 'tags': None}
+   {'name': 'Sung', 'slug': 'voice_3136', 'id': '01a151d2-8c53-77d1-b2a1-069e3cedd8a7', 'gender': 'male', 'age': None, 'languages': ['ko'], 'tags': None}
+   {'name': 'Jin', 'slug': 'voice_3135', 'id': '01a151d2-8c49-712c-abf1-008300d65ece', 'gender': 'male', 'age': None, 'languages': ['ko'], 'tags': None}
+   {'name': 'Willem', 'slug': 'voice_3160', 'id': '01a27ceb-a5c5-75a0-973e-f73f2e168e34', 'gender': 'male', 'age': None, 'languages': ['nl'], 'tags': None}
+   {'name': 'Lotte', 'slug': 'voice_3145', 'id': '01a151d2-8c3e-75f8-bfd6-5b5d94275af6', 'gender': 'female', 'age': None, 'languages': ['nl'], 'tags': None}
+   {'name': 'Wouter', 'slug': 'voice_3157', 'id': '01a27ceb-a57c-7640-bc7f-3fc22c84f09c', 'gender': 'male', 'age': None, 'languages': ['nl_BE'], 'tags': None}
+   {'name': 'Lars', 'slug': 'voice_3134', 'id': '01a151d2-8c70-769a-888f-eec618bb3cd8', 'gender': 'male', 'age': None, 'languages': ['no'], 'tags': None}
+   {'name': 'Leon', 'slug': 'voice_3154', 'id': '01a155a0-3db0-7070-8e1d-2595336ddd1c', 'gender': 'male', 'age': None, 'languages': ['pl'], 'tags': None}
+   {'name': 'Gabriela', 'slug': 'voice_480', 'id': '01a0f318-4add-723d-8365-38fbfe6863a2', 'gender': 'female', 'age': None, 'languages': ['pt'], 'tags': None}
+   {'name': 'Irina', 'slug': 'voice_3155', 'id': '01a155a0-3dbb-7274-ab31-7fa1ebf35a3e', 'gender': 'female', 'age': None, 'languages': ['ro'], 'tags': None}
+   {'name': 'Dmitri', 'slug': 'voice_3156', 'id': '01a27ceb-a560-75db-bba1-3f4b393546cf', 'gender': 'male', 'age': None, 'languages': ['ru'], 'tags': None}
+   {'name': 'Tatiana', 'slug': 'voice_3132', 'id': '01a155a0-3d97-72a3-ae7a-bbe491ee6d71', 'gender': 'female', 'age': None, 'languages': ['ru'], 'tags': None}
+   {'name': 'Oran', 'slug': 'voice_3138', 'id': '01a1536e-a424-76d9-9d93-df1c36788664', 'gender': 'male', 'age': None, 'languages': ['tr'], 'tags': None}
+   {'name': 'Taras', 'slug': 'voice_3140', 'id': '01a151d2-8c5c-7143-8055-32aa12d7f306', 'gender': 'male', 'age': None, 'languages': ['uk'], 'tags': None}
+   {'name': 'Huong', 'slug': 'voice_3144', 'id': '01a1536e-a410-719f-aa90-c0dcd5709f72', 'gender': 'female', 'age': None, 'languages': ['vi'], 'tags': None}
+   {'name': 'Ka-Yan', 'slug': 'voice_3162', 'id': '01a27ceb-a5ef-74cc-8f04-16670b59ae8d', 'gender': 'female', 'age': None, 'languages': ['yue'], 'tags': None}
+   {'name': 'Mei', 'slug': 'voice_3142', 'id': '01a1536e-a438-76a4-933a-207c2e0cc416', 'gender': 'female', 'age': None, 'languages': ['zh'], 'tags': None}
+reads with voxtral-mini-tts-latest
+no: audio/speech 402 {"object":"error","message":"You need a subscription to access this API.","type":"billing_no_api_budget_configured","param":null,"code":"2314","raw_status_code":402}
+no: audio/speech 402 {"object":"error","message":"You need a subscription to access this API.","type":"billing_no_api_budget_configured","param":null,"code":"2314","raw_status_code":402}
+no: audio/speech 402 {"object":"error","message":"You need a subscription to access this API.","type":"billing_no_api_budget_configured","param":null,"code":"2314","raw_status_code":402}
+no: audio/speech 402 {"object":"error","message":"You need a subscription to access this API.","type":"billing_no_api_budget_configured","param":null,"code":"2314","raw_status_code":402}
+no: audio/speech 402 {"object":"error","message":"You need a subscription to access this API.","type":"billing_no_api_budget_configured","param":null,"code":"2314","raw_status_code":402}
+no: audio/speech 402 {"object":"error","message":"You need a subscription to access this API.","type":"billing_no_api_budget_configured","param":null,"code":"2314","raw_status_code":402}
