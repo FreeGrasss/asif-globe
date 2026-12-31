@@ -22,9 +22,11 @@ section { background: #fff; border: 1px solid #dce6ee; border-radius: 12px; padd
   <p class="old" id="old" hidden></p>
   <div id="film" hidden>
     <video id="v" controls preload="none" playsinline></video>
-    <a class="big" id="get">Download the film</a> <a class="small" id="pic">The picture</a>
+    <a class="big" id="get">Download the film</a> <a class="small" id="pic">The picture</a> <a class="small" id="sub" hidden>The subtitles</a>
     <section><div class="head"><h2>Title</h2><button data-copy="t">Copy</button></div><pre id="t"></pre></section>
     <section><div class="head"><h2>Text</h2><button data-copy="x">Copy</button></div><pre id="x"></pre></section>
+    <section><div class="head"><h2>Post for the forum</h2><button data-copy="p">Copy</button></div><p class="soft">Put the link of the film where it says so. The rest is the whole forecast, for who would rather read.</p><pre id="p"></pre></section>
+    <p class="soft" id="how" hidden>The subtitles: in YouTube Studio, choose the film, then Subtitles, then upload the file "with timing". Then people can read along, and the text is the transcript of the film.</p>
     <p class="soft">YouTube takes the title from the name of the file, so mostly you only need the text.</p>
   </div>
 </main>
@@ -34,10 +36,12 @@ section { background: #fff; border: 1px solid #dce6ee; border-radius: 12px; padd
   // a small file that the film job leaves on the branch "daily"; when that is not there, GitHub's own list of the release
   try { f = await get("https://raw.githubusercontent.com/FreeGrasss/asif-globe/daily/film.json"); } catch (e) {
     try { const r = await get("https://api.github.com/repos/FreeGrasss/asif-globe/releases/tags/weather"), a = r.assets.filter(q => q.name.endsWith(".mp4") && q.state === "uploaded").sort((p, q) => q.created_at.localeCompare(p.created_at))[0]; if (!a) { $("made").textContent = "The first film is being made. Come back in an hour."; return; } const body = r.body.replace(/\r/g, ""), box = n => (body.match(new RegExp(`\\*\\*${n}\\*\\*\\n\`\`\`\\n([\\s\\S]*?)\\n\`\`\``)) || [])[1] || "", made = body.match(/Made (\d{4}-\d\d-\d\d) (\d\d:\d\d) UTC/);
-      f = { made: made ? `${made[1]}T${made[2]}:00Z` : a.created_at, title: box("Title"), text: box("Text"), film: a.browser_download_url, picture: r.assets.find(q => q.name === a.name.replace(".mp4", ".jpg"))?.browser_download_url, size: a.size }; } catch (x) { $("made").innerHTML = `GitHub doesn't answer right now. The film is also <a href="${WHERE}">here</a>.`; return; } }
+      f = { made: made ? `${made[1]}T${made[2]}:00Z` : a.created_at, title: box("Title"), text: box("Text"), film: a.browser_download_url, picture: r.assets.find(q => q.name === a.name.replace(".mp4", ".jpg"))?.browser_download_url, subtitles: r.assets.find(q => q.name === a.name.replace(".mp4", ".srt"))?.browser_download_url, size: a.size }; } catch (x) { $("made").innerHTML = `GitHub doesn't answer right now. The film is also <a href="${WHERE}">here</a>.`; return; } }
   const when = new Date(f.made), age = (Date.now() - when) / 36e5; $("title").textContent = f.title || "The forecast film of the day"; $("t").textContent = f.title; $("x").textContent = f.text;
   $("made").textContent = `Made ${when.toLocaleString("en-GB", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })} (your time) · ${Math.round(f.size / 1e6)} MB`;
   if (age > 30) { $("old").hidden = false; $("old").textContent = `This film is ${Math.round(age / 24)} days old: something went wrong with the new one.`.replace("1 days", "a day"); }
+  $("p").textContent = `${f.title}\n\n[the link of the film]\n\n${f.text.split("\nHOW IT IS MADE")[0].trim()}\n\nWatch it on the globe, and turn it yourself: https://asif-charts.github.io/earth.html?story=forecastlong`;
+  if (f.subtitles) { $("sub").href = f.subtitles; $("sub").hidden = $("how").hidden = false; }
   $("get").href = f.film; $("v").src = f.film; if (f.picture) { $("pic").href = f.picture; $("v").poster = f.picture; } else $("pic").hidden = true; $("film").hidden = false;
   addEventListener("click", async e => { const b = e.target.closest("[data-copy]"); if (!b) return; try { await navigator.clipboard.writeText($(b.dataset.copy).textContent); b.textContent = "Copied"; } catch (x) { const s = getSelection(), g = document.createRange(); g.selectNodeContents($(b.dataset.copy)); s.removeAllRanges(); s.addRange(g); b.textContent = "Press Ctrl+C"; } setTimeout(() => { b.textContent = "Copy"; }, 2000); });
 })();

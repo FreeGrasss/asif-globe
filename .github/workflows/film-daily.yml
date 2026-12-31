@@ -83,10 +83,10 @@ jobs:
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
           gh release view weather >/dev/null 2>&1 || gh release create weather --title "The forecast film of the day" --notes "The first film is being made." --latest=false
-          gh release upload weather out/*.mp4 out/*.jpg --clobber
+          gh release upload weather out/*.mp4 out/*.jpg out/*.srt --clobber
           gh release edit weather --notes-file out/notes.md
           new=$(basename out/*.mp4 .mp4)
-          gh release view weather --json assets --jq '.assets | sort_by(.createdAt) | reverse | .[].name' | grep '\.mp4$' | grep -v "^$new\.mp4$" | tail -n +2 | while read -r f; do gh release delete-asset weather "$f" -y; gh release delete-asset weather "${f%.mp4}.jpg" -y || true; done
+          gh release view weather --json assets --jq '.assets | sort_by(.createdAt) | reverse | .[].name' | grep '\.mp4$' | grep -v "^$new\.mp4$" | tail -n +2 | while read -r f; do gh release delete-asset weather "$f" -y; gh release delete-asset weather "${f%.mp4}.jpg" -y || true; gh release delete-asset weather "${f%.mp4}.srt" -y || true; done
       - if: ${{ !inputs.most }}
         name: What the page has to know, as a small file on the branch "daily" (the page reads it there; GitHub's own list is the second choice)
         env: { GH_TOKEN: "${{ github.token }}" }

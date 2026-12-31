@@ -14,6 +14,16 @@ LOOK = story.LOOK + ".gl-top{font-size:.92em} .st-bar{display:none!important}"
 load = lambda f: json.loads(Path(f).read_text())
 
 
+# how long a sentence stays in the film: long enough to say it aloud at an easy pace (about 145 words a minute), so that a voice fits over the film as it is, and the subtitles can be read
+seconds = lambda q: round(max(q["long"], len(re.findall(r"[^\s-]+", q.get("talk") or q["x"])) / 2.4 + 1.6), 1)
+
+
+def halves(x):
+    """a long sentence in two pieces for the subtitles, at the comma or the space nearest to the middle"""
+    if len(x) < 88: return [x]
+    k = min((m.end() for m in re.finditer(r"[,:]? ", x)), key=lambda e: abs(e - len(x) / 2) - (14 if x[e - 2] in ",:" else 0)); return halves(x[:k].strip()) + halves(x[k:])
+
+
 def plan(f, n):
     k = len(load(f)["lines"]); n = min(int(n), k); cut = [round(k * i / n) for i in range(n + 1)]; print(json.dumps([f"{a}-{b - 1}" for a, b in zip(cut, cut[1:]) if b > a]))
 
@@ -32,7 +42,7 @@ def part(f, span, out, most=0):
             except Exception as e: print("again", repr(e)[:120], flush=True); g.wait_for_timeout(8000 + 5000 * go + 700 * a)
         else: raise SystemExit("the page does not open")
         g.add_style_tag(content=LOOK); g.evaluate("asifStory.open('forecastlong')"); g.wait_for_function("asifStory.lines().length > 0", timeout=60000); k9 = g.evaluate("asifStory.lines().length"); assert k9 == len(j["lines"]), (k9, len(j["lines"]))
-        g.evaluate(f"document.querySelector('.st-name').textContent = 'Arctic weather forecast, {when.day} {when:%B %Y}'"); g.wait_for_timeout(6000)
+        g.evaluate(f"asifStory.lines().forEach((s, i) => {{ s.long = {json.dumps([seconds(q) for q in j['lines']])}[i]; }})"); g.evaluate(f"document.querySelector('.st-name').textContent = 'Arctic weather forecast, {when.day} {when:%B %Y}'"); g.wait_for_timeout(6000)
         # the hours of every sentence are fetched before they are filmed, so nothing arrives halfway
         for i in range(max(0, a - 1), b_ + 1):
             g.evaluate(f"asifStory.tell({i}); asifStory.go(false)"); h0, h1 = g.evaluate(f"asifStory.lines()[{i}].h"); g.wait_for_timeout(1500)
@@ -50,7 +60,7 @@ def part(f, span, out, most=0):
         x.stdin.close(); x.wait(); print(f"{span}: {k} pictures, {k / FPS:.0f} s, errors {bad}"); assert not bad and k > 20; b.close()
 
 
-U = {"T": lambda v: f"{v} °C".replace("-", "−"), "T1": lambda v: f"{v} °C".replace("-", "−"), "dT": lambda v: f"{v} °C", "dT0": lambda v: f"{v} °C", "a": lambda v: f"{int(v)},000 km²" if int(v) < 1000 else f"{int(v) * 1000:,} km²", "km": lambda v: f"{v} km", "v": lambda v: f"{v} km/h", "mm": lambda v: f"{v} mm", "cm": lambda v: f"{v} cm", "hm": lambda v: f"{int(v) * 1000:,} metres"}
+U = {"T": lambda v: f"{v} °C".replace("-", "−"), "T1": lambda v: f"{v} °C".replace("-", "−"), "dT": lambda v: f"{v} °C", "dT0": lambda v: f"{v} °C", "a": lambda v: f"{int(v)},000 km²" if int(v) < 1000 else f"{int(v) * 1000:,} km²", "km": lambda v: f"{v} km", "v": lambda v: f"{v} km/h", "mm": lambda v: f"{v} mm", "cm": lambda v: f"{v} cm", "hm": lambda v: f"{int(v) * 1000:,} metres", "t": lambda v: f"{v}°".replace("-", "−"), "w": str, "c": str, "l": str}
 UNIT = lambda a, b: (lambda u: a[:-len(u)] if u and a.endswith(u) else a)(re.sub(r"^[−\d.,]+", "", b))      # the unit once: between −12 and −6 °C
 spans = lambda s: re.sub(r"\{(\w+):(-?[\d.]+)\} (and|to) \{\1:(-?[\d.]+)\}", lambda m: f"{UNIT(U[m[1]](m[2]), U[m[1]](m[4]))} {m[3]} {U[m[1]](m[4])}", s)
 plain = lambda s: re.sub(r"\{(\w+):(-?[\d.]+)\}", lambda m: U[m[1]](m[2]), spans(s)).replace("\u00a0", " ")
@@ -74,11 +84,22 @@ def join(f, folder):
     out = F / "out"; out.mkdir(exist_ok=True); name = re.sub(r"[(),]", "", title).replace(" ", "_"); film = out / f"{name}.mp4"
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", *sum((["-i", str(q)] for q in L), []), "-filter_complex", ";".join(steps), "-map", was, "-c:v", "libx264", "-preset", "medium", "-crf", "21", "-maxrate", "18M", "-bufsize", "36M", "-g", "60", "-pix_fmt", "yuv420p", "-movflags", "+faststart", "-metadata", f"title={title}", "-metadata", "comment=asif-charts.github.io", str(film)], check=True)
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(F / "cover.png"), "-vf", "scale=1280:720", "-q:v", "3", str(out / f"{name}.jpg")], check=True)
+    # the subtitles: the whole sentences, for YouTube (its transcript is made of them, as long as the film has no voice) and for who can't read and look at the same time
+    stamp = lambda t: f"{int(t // 3600):02d}:{int(t // 60 % 60):02d}:{int(t % 60):02d},{int(t * 1000 % 1000):03d}"; rows, at = [], 0.
+    for q, d9 in zip(P, D):
+        a, b9 = map(int, re.findall(r"part_(\d+)-(\d+)", q.name)[0]); L9 = j["lines"][a:b9 + 1]; k9 = d9 / sum(seconds(z) for z in L9); t = at
+        for z in L9:
+            bits = [y for x in re.split(r"(?<=[.?:]) (?=[A-Z])", plain(z.get("read") or z["x"]).replace("St. Paul", "St.\u00a0Paul")) for y in halves(x)]
+            u, all9 = t + .3, sum(len(x) for x in bits); room = seconds(z) * k9 - .7
+            for x in bits: rows.append((u, u + room * len(x) / all9, x)); u += room * len(x) / all9
+            t += seconds(z) * k9
+        at += d9 - .4
+    (out / f"{name}.srt").write_text("\n".join(f"{i + 1}\n{stamp(a)} --> {stamp(b - .05)}\n{x}\n" for i, (a, b, x) in enumerate(rows)))
     # the text: what the film tells
     say, was = [], None
     for q in j["lines"]:
         if q["c"] != was: say.append("\n" + q["c"].upper()); was = q["c"]
-        say.append(plain(q["x"]))
+        say.append(plain(q.get("read") or q["x"]))
     text = f"""The weather of the Arctic: what it did in the past day, and what we expect in the next three days.
 {chr(10).join(say)}
 
