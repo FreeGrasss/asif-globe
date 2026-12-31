@@ -10,7 +10,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 HERE = Path(__file__).resolve().parent; sys.path.insert(0, str(HERE)); import story; from story import ARGS, CLOCK, DRESSED, FPS
 W, H, S = 1280, 720, 2      # 2560 x 1440: YouTube gives such a film more room, so the thin lines of the wind stay sharp
-LOOK = story.LOOK + ".gl-top{font-size:.92em} .st-bar{display:none!important}"
+LOOK = story.LOOK + ".gl-top{font-size:.92em} .st-bar{display:none!important} .st-box.brief{width:860px} .brief .st-x{font-size:2.05rem} .brief .st-c{font-size:1.05rem} .brief .st-src{font-size:.8rem} .brief9 .gl-when{font-size:1.25rem}"      # large, because many people watch on a phone
 load = lambda f: json.loads(Path(f).read_text())
 
 
