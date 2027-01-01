@@ -3,7 +3,7 @@
   globe.py weather   NOAA GFS, every 3 hours, two days back and five ahead: <time>.webp (red temperature, green and blue the wind),
                      <time>a, b and c.webp: moist and felt, clouds and heat, gusts and storms (SETS; the forecast of NOAA only), <time>d, k, m, n and q.webp: high in the sky, 700 hPa, 850 hPa (temperature and wind), 500 hPa (height and wind), 70 hPa (wind) and 10 hPa (temperature and wind); 850 and 500 from ECMWF too,
                      <time>j.webp (the wind at 250 hPa, and moisture), <time>v.webp (the vapour that the wind carries: atmospheric rivers; NOAA only), <time>p.webp (pressure in two bytes), <time>r.webp (rain and snow falling, snow on the ground)
-  globe.py past      the same maps of NOAA GFS for the days behind us, in the folder past, one degree only. A map that is made is never made again: the workflow keeps the folder in its cache, and every
+  globe.py past      (runs in the repository asif-past since 1 January 2027, for the room) the same maps of NOAA GFS for the days behind us, in the folder past, one degree only. A map that is made is never made again: the workflow keeps the folder in its cache, and every
                      run adds what is new and up to NEW older maps, until there are DAYS days. Highs and lows come from past/centres.json
   globe.py ecmwf | gdps | ukmo   the same maps from ECMWF (open data, the copy at Google), Canada's GDPS and the UK Met Office, in a folder of that name
   globe.py anom      sea temperature against normal, from NOAA's OISST: a year, a map every three days (anom/)

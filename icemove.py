@@ -142,8 +142,8 @@ class Wind:
             f = W / "wind" / f"{k}.webp"
             if not f.exists() or k in s.at:
                 b = None
-                for u in ([s.at[k] + ".webp"] if k in s.at else [f"past/{k}.webp"]):
-                    try: b = urllib.request.urlopen(urllib.request.Request(S + u, headers={"User-Agent": "ASIF Charts"}), timeout=60).read()
+                for u in ([S + s.at[k] + ".webp"] if k in s.at else [f"https://freegrasss.github.io/asif-past/past/{k}.webp"]):      # the weather behind us has a repository of its own since 1 January 2027
+                    try: b = urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": "ASIF Charts"}), timeout=60).read()
                     except Exception as e: print("no wind", k, repr(e)[:80])
                 if b is None and not f.exists(): s.d[k] = None; return None
                 if b: f.parent.mkdir(exist_ok=True); f.write_bytes(b)
