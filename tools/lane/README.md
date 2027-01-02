@@ -14,4 +14,4 @@ A job: `name`, `size` (`pc`, `phone`, `wide`, `small`), `page`, `steps` (`wait 9
 
 To try files that are not live yet: put them in `pack/asif-globe/...` or `pack/site/...` beside `shots.py`; they are laid over the live ones.
 
-**Anything else**: write `/tmp/probe_<letter>.sh` (it runs in an empty folder; what it prints goes to `probe.csv`; png, jpg, csv and json come back, webp does not), then `LANE=<letter> bash /tmp/lane2.sh start [files]`. Letters b to h can run beside each other. `probe_live.sh` is an example: looks whether files are live.
+**Anything else**: write `/tmp/probe_<letter>.sh` (it runs in the folder `charts` of `asif-charts-demo`, files that you send along are in `../tools`; what it prints goes to `probe.csv`; png, jpg, csv and json come back, webp does not), then `LANE=<letter> bash /tmp/lane2.sh start [files]`. Letters b to h can run beside each other. `probe_live.sh` is an example: looks whether files are live.
