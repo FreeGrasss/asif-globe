@@ -104,11 +104,11 @@ def weather(d0, now):
     return (F[0::2] + F[1::2]) / 2, r
 def warmth(d0):
     """the sea surface of NOAA OISST in half degrees, one to seven days old"""
-    import h5py, io, warnings
+    import h5py, io, warnings; from oisst import oisst
     for back in range(1, 8):
         t = day(d0) - D.timedelta(days=back - 1)
-        for early in ("", "_preliminary"):
-            try: x = get(f"https://www.ncei.noaa.gov/data/sea-surface-temperature-optimum-interpolation/v2.1/access/avhrr/{t:%Y%m}/oisst-avhrr-v02r01.{t:%Y%m%d}{early}.nc", tries=2)
+        for early in (False, True):
+            try: x = oisst(get, t, early)
             except Exception: continue
             v = h5py.File(io.BytesIO(x))["sst"][0, 0][::-1][:204].astype(float); v[v < -900] = np.nan
             with warnings.catch_warnings(): warnings.simplefilter("ignore"); return np.nanmean(v.reshape(102, 2, 720, 2), (1, 3)) / 100, t

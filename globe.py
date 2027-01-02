@@ -477,14 +477,14 @@ def anom():
     """Sea temperature anomaly (Freegrass, 25 December 2026: "then we can see el nino"). NOAA's OISST v2.1, from satellites, buoys and ships, a quarter of a degree; normal is 1971 to 2000, NOAA's own choice in these files.
     A year, a map every three days, each the mean of the days around it (nine days, the middle counts most): single days are restless, and then the film jumps ("horrible", Freegrass).
     A day is first "preliminary" and made again after two weeks. The days themselves stay in work_anom (the cache of the workflow); only the means are published."""
-    import netCDF4 as nc
-    D, K = OUT / "anom", Path("work_anom"); D.mkdir(exist_ok=True); K.mkdir(exist_ok=True); today = now.replace(hour=0); base = "https://www.ncei.noaa.gov/data/sea-surface-temperature-optimum-interpolation/v2.1/access/avhrr"; lock = __import__("threading").Lock(); t0 = time.time()
+    import netCDF4 as nc; from oisst import oisst
+    D, K = OUT / "anom", Path("work_anom"); D.mkdir(exist_ok=True); K.mkdir(exist_ok=True); today = now.replace(hour=0); lock = __import__("threading").Lock(); t0 = time.time()
     def day(d):                                                         # a day as bytes; "p" in the name: preliminary
         n = f"{d:%Y%m%d}"; good, first = K / f"{n}.png", K / f"{n}p.png"; age = (today - d).days
         if good.exists(): return good
         if first.exists() and age < 17: return first
         for early in ((True, False) if age < 14 else (False, True)):
-            try: raw = fetch(f"{base}/{d:%Y%m}/oisst-avhrr-v02r01.{n}{'_preliminary' * early}.nc", tries=2); break
+            try: raw = oisst(fetch, d, early); break
             except Exception: pass
         else: return first if first.exists() else None
         with lock: x = nc.Dataset("x", memory=raw); a = np.ma.filled(np.squeeze(x["anom"][:]).astype(np.float32), np.nan); la, lo = np.array(x["lat"][:]), np.array(x["lon"][:]); x.close()
