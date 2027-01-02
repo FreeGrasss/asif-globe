@@ -535,7 +535,7 @@
         L(`NOAA keeps an eye on ${B.regions} regions with reefs. In 1986 it got too warm in ${pct(of(1986)[3])} of them, in 1998 in ${pct(of(1998)[3])}, in 2016 in ${pct(of(2016)[3])}. And in ${top[0]} in ${pct(top[3])}.`, [1986, top[0]], WARM, "NOAA Coral Reef Watch" + own, { long: 12, draw }),
         L("From 2023 to the middle of 2025 the heat reached 84% of all the reefs in the world. It was the fourth time that this happened everywhere at once, and by far the largest.", 2024, CARIB, "NOAA, June 2026", { fly: 5 })] },
       { c: "Now", s: [
-        ...(B.now ? [L(`This is ${B.now[1]}. El Niño has warmed the Pacific, and the warmest months of the south are still to come.`, N[0] + 1, [-130, 0, .98], "NOAA Coral Reef Watch, " + B.now[1], { fly: 5 })] : []),
+        ...(B.now ? [L(`This is ${B.now[1]}. In ${N[0]} it got too warm in ${pct(N[3])} of the regions. Now El Niño is here, and the warmest months of the south are still to come.`, N[0] + 1, [-130, 0, .98], "NOAA Coral Reef Watch, " + B.now[1], { fly: 5 })] : []),
         L("Scientists of the Climate Risk Lab expect that 77% of the reefs of the Indian Ocean, the Great Barrier Reef and the seas between them run a severe risk until May 2027. It is a forecast, and not yet in a journal.", after, [120, -8, 1.1], "Kotz and others, Climate Risk Lab, December 2026, found through Carbon Brief", { fly: 5 })] },
       { c: "Time", s: [
         L("Can it still turn out well? Reefs do come back, if they get the time. Between 2017 and 2019 they recovered a part. But the heat comes back sooner and sooner.", 2019, REEF, "Global Coral Reef Monitoring Network, 2026", { fly: 5, draw }),
