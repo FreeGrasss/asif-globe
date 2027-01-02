@@ -1,0 +1,2 @@
+U=https://asif-charts.github.io
+{ for f in index.html charts.html story/methane.html 404.html; do echo "$f $(curl -s $U/$f | grep -o 'href="[./]*dot.ico"' | head -1)"; done; for f in dot.ico favicon.ico apple-touch-icon.png assets/dot-180.png assets/dot-192.png; do echo "$f $(curl -s $U/$f | md5sum | cut -c1-8) $(curl -s -o /dev/null -w '%{http_code} %{size_download}' $U/$f)"; done; } > probe.csv 2>&1

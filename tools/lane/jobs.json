@@ -1,0 +1,3 @@
+[{"name": "pc", "size": "pc", "page": "earth.html", "steps": ["wait 9000", "shot", "page"]},
+ {"name": "phone", "size": "phone", "page": "earth.html", "steps": ["wait 9000", "shot", "page"]},
+ {"name": "front", "size": "pc", "page": "index.html", "stage": "main", "steps": ["wait 5000", "page"]}]
