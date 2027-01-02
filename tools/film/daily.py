@@ -179,9 +179,9 @@ def make(folder):
 
 def card(release, folder):
     """film.json for the page daily/: what is in the release now"""
-    r = json.loads(Path(release).read_text()); body = r["body"].replace("\r", ""); f = sorted((a for a in r["assets"] if a["name"].endswith(".mp4") and a["state"] == "uploaded"), key=lambda a: a["created_at"])[-1]; box = lambda n: (re.findall(rf"\*\*{n}\*\*\n```\n(.*?)\n```", body, re.S) or [""])[0]; made = re.search(r"Made (\d{4}-\d\d-\d\d) (\d\d:\d\d) UTC", body)
-    pic, sub = (next((a["browser_download_url"] for a in r["assets"] if a["name"] == f["name"].replace(".mp4", e)), None) for e in (".jpg", ".srt")); O = Path(folder); O.mkdir(parents=True, exist_ok=True)
-    (O / "film.json").write_text(json.dumps({"made": f"{made[1]}T{made[2]}:00Z" if made else f["created_at"], "title": box("Title"), "text": box("Text"), "film": f["browser_download_url"], "picture": pic, "subtitles": sub, "size": f["size"]}, ensure_ascii=False, indent=1)); print(f["name"], f["size"])
+    r = json.loads(Path(release).read_text()); body = r["body"].replace("\r", ""); f = sorted((a for a in r["assets"] if a["name"].endswith(".mp4") and not a["name"].endswith("_small.mp4") and a["state"] == "uploaded"), key=lambda a: a["created_at"])[-1]; box = lambda n: (re.findall(rf"\*\*{n}\*\*\n```\n(.*?)\n```", body, re.S) or [""])[0]; made = re.search(r"Made (\d{4}-\d\d-\d\d) (\d\d:\d\d) UTC", body)
+    pic, sub = (next((a["browser_download_url"] for a in r["assets"] if a["name"] == f["name"].replace(".mp4", e)), None) for e in (".jpg", ".srt")); s = next((a for a in r["assets"] if a["name"] == f["name"].replace(".mp4", "_small.mp4") and a["state"] == "uploaded"), None); O = Path(folder); O.mkdir(parents=True, exist_ok=True)
+    (O / "film.json").write_text(json.dumps({"made": f"{made[1]}T{made[2]}:00Z" if made else f["created_at"], "title": box("Title"), "text": box("Text"), "film": f["browser_download_url"], "picture": pic, "subtitles": sub, "size": f["size"]} | ({"small": s["browser_download_url"], "small_size": s["size"]} if s else {}), ensure_ascii=False, indent=1)); print(f["name"], f["size"])
 
 
 if __name__ == "__main__":

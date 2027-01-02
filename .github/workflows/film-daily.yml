@@ -19,10 +19,12 @@ on:
     inputs:
       clock: { description: "Started by the clock: only when a film is due", type: boolean, default: false }
       most: { description: "Only so many pictures, for a test (nothing is published)", default: "" }
+      small: { description: "Only the copy for sharing, of the film that is there", type: boolean, default: false }
 permissions: { contents: write, actions: write }
 concurrency: { group: film-daily, cancel-in-progress: false }
 jobs:
   due:
+    if: ${{ !inputs.small }}
     runs-on: ubuntu-latest
     outputs: { go: "${{ steps.d.outputs.go }}" }
     steps:
@@ -75,6 +77,8 @@ jobs:
         with: { pattern: "forecast-*", merge-multiple: true, path: work }
       - run: pip install -q playwright && sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-inter >/dev/null
       - run: python3 tools/film/forecast.py join work/arctic.json work && mv work/out out && ls -la out
+      - if: ${{ !inputs.most }}
+        run: bash tools/film/small.sh out/*.mp4 || echo "::warning::no copy for sharing this time"
       - if: inputs.most
         uses: actions/upload-artifact@v4
         with: { name: film-test, path: out, retention-days: 2 }
@@ -85,12 +89,20 @@ jobs:
           gh release view weather >/dev/null 2>&1 || gh release create weather --title "The forecast film of the day" --notes "The first film is being made." --latest=false
           gh release upload weather out/*.mp4 out/*.jpg out/*.srt --clobber
           gh release edit weather --notes-file out/notes.md
-          new=$(basename out/*.mp4 .mp4)
-          gh release view weather --json assets --jq '.assets | sort_by(.createdAt) | reverse | .[].name' | grep '\.mp4$' | grep -v "^$new\.mp4$" | tail -n +2 | while read -r f; do gh release delete-asset weather "$f" -y; gh release delete-asset weather "${f%.mp4}.jpg" -y || true; gh release delete-asset weather "${f%.mp4}.srt" -y || true; done
+          new=$(basename "$(ls out/*.mp4 | grep -v '_small\.mp4$')" .mp4)
+          gh release view weather --json assets --jq '.assets | sort_by(.createdAt) | reverse | .[].name' | grep '\.mp4$' | grep -v '_small\.mp4$' | grep -v "^$new\.mp4$" | tail -n +2 | while read -r f; do gh release delete-asset weather "$f" -y; gh release delete-asset weather "${f%.mp4}_small.mp4" -y || true; gh release delete-asset weather "${f%.mp4}.jpg" -y || true; gh release delete-asset weather "${f%.mp4}.srt" -y || true; done
       - if: ${{ !inputs.most }}
-        name: What the page has to know, as a small file on the branch "daily" (the page reads it there; GitHub's own list is the second choice)
+        name: What the pages have to know (the page for YouTube, and the download button at the end of the forecast on the globe)
         env: { GH_TOKEN: "${{ github.token }}" }
+        run: bash tools/film/card.sh
+  small:
+    if: ${{ inputs.small }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
+      - env: { GH_TOKEN: "${{ github.token }}" }
         run: |
-          gh api repos/${{ github.repository }}/releases/tags/weather > /tmp/release.json
-          python3 tools/film/daily.py card /tmp/release.json /tmp/daily
-          cd /tmp/daily && git init -q -b daily && git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com" && git add -A && git commit -qm "The forecast film of the day" && git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git" daily
+          f=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/weather" --jq '[.assets[] | select((.name | endswith(".mp4")) and (.name | endswith("_small.mp4") | not))] | sort_by(.created_at) | last | .name'); echo "$f"
+          gh release download weather -p "$f" -D out; bash tools/film/small.sh "out/$f"; gh release upload weather "out/${f%.mp4}_small.mp4" --clobber; bash tools/film/card.sh
